@@ -1,10 +1,12 @@
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Lock, Calendar, Target, Layers, Clock, Settings, Brain } from "lucide-react";
+import { Plus, Lock, Calendar, Target, Layers, Clock, Settings, Brain, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Link, useLocation } from "wouter";
 
 export default function Sidebar() {
+  const [location] = useLocation();
   const {
     categories,
     goals,
@@ -49,19 +51,35 @@ export default function Sidebar() {
       {/* Navigation */}
       <nav className="px-4 py-4 flex-1 overflow-y-auto sidebar-scrollbar">
         <div className="space-y-1">
-          <button
-            onClick={() => setCurrentView("day")}
-            className={cn(
-              "flex items-center gap-3 px-3 py-2 rounded-md w-full text-left transition",
-              currentView === "day"
-                ? "bg-muted text-foreground font-medium"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            )}
-            data-testid="nav-calendar"
-          >
-            <Calendar className="w-5 h-5" />
-            <span>Calendar</span>
-          </button>
+          <Link href="/">
+            <button
+              onClick={() => setCurrentView("day")}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2 rounded-md w-full text-left transition",
+                location === "/" && currentView === "day"
+                  ? "bg-muted text-foreground font-medium"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+              data-testid="nav-calendar"
+            >
+              <Calendar className="w-5 h-5" />
+              <span>Calendar</span>
+            </button>
+          </Link>
+          <Link href="/analytics">
+            <button
+              className={cn(
+                "flex items-center gap-3 px-3 py-2 rounded-md w-full text-left transition",
+                location === "/analytics"
+                  ? "bg-muted text-foreground font-medium"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+              data-testid="nav-analytics"
+            >
+              <BarChart3 className="w-5 h-5" />
+              <span>Analytics</span>
+            </button>
+          </Link>
           <button
             className="flex items-center gap-3 px-3 py-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition w-full text-left"
             data-testid="nav-goals"
