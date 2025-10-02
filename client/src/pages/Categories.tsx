@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useStore } from "@/lib/store";
 import Sidebar from "@/components/Sidebar";
 import { Button } from "@/components/ui/button";
@@ -190,9 +191,12 @@ export default function Categories() {
                 const isEditing = editingId === category.id;
 
                 return (
-                  <Card key={category.id} className="p-6" data-testid={`category-card-${category.id}`}>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4 flex-1">
+                  <Card key={category.id} className="p-6 hover:bg-muted/30 transition" data-testid={`category-card-${category.id}`}>
+                    <Link href={`/categories/${category.id}`}>
+                      <div className="flex items-center justify-between cursor-pointer" onClick={(e) => {
+                        if (isEditing) e.preventDefault();
+                      }}>
+                        <div className="flex items-center gap-4 flex-1">
                         {isEditing ? (
                           <>
                             <Input
@@ -247,29 +251,38 @@ export default function Categories() {
                             </div>
                           </>
                         )}
-                      </div>
-                      
-                      {!isEditing && (
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => startEdit(category)}
-                            data-testid={`button-edit-category-${category.id}`}
-                          >
-                            <Edit2 className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setDeleteConfirm(category.id)}
-                            data-testid={`button-delete-category-${category.id}`}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
                         </div>
-                      )}
-                    </div>
+                        
+                        {!isEditing && (
+                          <div className="flex gap-2" onClick={(e) => e.preventDefault()}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                startEdit(category);
+                              }}
+                              data-testid={`button-edit-category-${category.id}`}
+                            >
+                              <Edit2 className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setDeleteConfirm(category.id);
+                              }}
+                              data-testid={`button-delete-category-${category.id}`}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </Link>
                   </Card>
                 );
               })

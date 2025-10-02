@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useStore } from "@/lib/store";
 import Sidebar from "@/components/Sidebar";
 import { Button } from "@/components/ui/button";
@@ -119,53 +120,65 @@ export default function Goals() {
                   </Card>
                 ) : (
                   activeGoals.map((goal: Goal) => (
-                    <Card key={goal.id} className="p-6" data-testid={`goal-card-${goal.id}`}>
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-foreground">
-                            {goal.title}
-                          </h3>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleToggleGoal(goal.id)}
-                            data-testid={`button-complete-goal-${goal.id}`}
-                          >
-                            <CheckCircle2 className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => deleteGoal(goal.id)}
-                            data-testid={`button-delete-goal-${goal.id}`}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-3">
-                        {goal.targetDate && (
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <CalendarIcon className="h-4 w-4" />
-                            <span>Target: {format(new Date(goal.targetDate), "MMM d, yyyy")}</span>
+                    <Card key={goal.id} className="p-6 hover:bg-muted/30 transition" data-testid={`goal-card-${goal.id}`}>
+                      <Link href={`/goals/${goal.id}`}>
+                        <div className="cursor-pointer">
+                          <div className="flex items-start justify-between mb-4">
+                            <div className="flex-1">
+                              <h3 className="text-lg font-semibold text-foreground">
+                                {goal.title}
+                              </h3>
+                            </div>
+                            <div className="flex gap-2" onClick={(e) => e.preventDefault()}>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  handleToggleGoal(goal.id);
+                                }}
+                                data-testid={`button-complete-goal-${goal.id}`}
+                              >
+                                <CheckCircle2 className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  deleteGoal(goal.id);
+                                }}
+                                data-testid={`button-delete-goal-${goal.id}`}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
                           </div>
-                        )}
-                        
-                        <div>
-                          <div className="flex items-center justify-between text-sm mb-2">
-                            <span className="text-muted-foreground">Progress</span>
-                            <span className="font-medium">{goal.progress || 0}%</span>
-                          </div>
-                          <Progress value={goal.progress || 0} className="h-2" />
-                        </div>
+                          
+                          <div className="space-y-3">
+                            {goal.targetDate && (
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                <CalendarIcon className="h-4 w-4" />
+                                <span>Target: {format(new Date(goal.targetDate), "MMM d, yyyy")}</span>
+                              </div>
+                            )}
+                            
+                            <div>
+                              <div className="flex items-center justify-between text-sm mb-2">
+                                <span className="text-muted-foreground">Progress</span>
+                                <span className="font-medium">{goal.progress || 0}%</span>
+                              </div>
+                              <Progress value={goal.progress || 0} className="h-2" />
+                            </div>
 
-                        <div className="text-sm text-muted-foreground">
-                          {getGoalTaskCount(goal.id)} task(s) linked
+                            <div className="text-sm text-muted-foreground">
+                              {getGoalTaskCount(goal.id)} task(s) linked
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      </Link>
                     </Card>
                   ))
                 )}

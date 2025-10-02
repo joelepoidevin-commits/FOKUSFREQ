@@ -6,7 +6,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/Home";
 import Analytics from "@/pages/Analytics";
 import Goals from "@/pages/Goals";
+import GoalDetail from "@/pages/GoalDetail";
 import Categories from "@/pages/Categories";
+import CategoryDetail from "@/pages/CategoryDetail";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -14,7 +16,9 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/analytics" component={Analytics} />
+      <Route path="/goals/:id" component={GoalDetail} />
       <Route path="/goals" component={Goals} />
+      <Route path="/categories/:id" component={CategoryDetail} />
       <Route path="/categories" component={Categories} />
       <Route component={NotFound} />
     </Switch>

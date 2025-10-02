@@ -209,20 +209,21 @@ export default function Sidebar() {
               </div>
             )}
             {topCategories.map((category) => (
-              <div
-                key={category.id}
-                className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-muted transition cursor-pointer"
-                data-testid={`category-${category.id}`}
-              >
+              <Link key={category.id} href={`/categories/${category.id}`}>
                 <div
-                  className="w-3 h-3 rounded-full"
-                  style={{ background: category.color || "#6b7280" }}
-                />
-                <span className="text-sm text-foreground">{category.name}</span>
-                {category.protected && (
-                  <Lock className="h-3 w-3 text-muted-foreground ml-auto" />
-                )}
-              </div>
+                  className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-muted transition cursor-pointer"
+                  data-testid={`category-${category.id}`}
+                >
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ background: category.color || "#6b7280" }}
+                  />
+                  <span className="text-sm text-foreground">{category.name}</span>
+                  {category.protected && (
+                    <Lock className="h-3 w-3 text-muted-foreground ml-auto" />
+                  )}
+                </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -279,21 +280,22 @@ export default function Sidebar() {
               </div>
             )}
             {activeGoals.map((goal) => (
-              <div
-                key={goal.id}
-                className="px-3 py-2 rounded-md bg-muted/50 border-l-2 border-primary"
-                data-testid={`goal-${goal.id}`}
-              >
-                <p className="text-sm font-medium text-foreground">{goal.title}</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs text-muted-foreground">
-                    Due: {goal.targetDate ? new Date(goal.targetDate).toLocaleDateString() : "No date"}
-                  </span>
-                  <div className="flex-1">
-                    <Progress value={goal.progress || 0} className="h-1.5" />
+              <Link key={goal.id} href={`/goals/${goal.id}`}>
+                <div
+                  className="px-3 py-2 rounded-md bg-muted/50 border-l-2 border-primary hover:bg-muted transition cursor-pointer"
+                  data-testid={`goal-${goal.id}`}
+                >
+                  <p className="text-sm font-medium text-foreground">{goal.title}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-xs text-muted-foreground">
+                      Due: {goal.targetDate ? new Date(goal.targetDate).toLocaleDateString() : "No date"}
+                    </span>
+                    <div className="flex-1">
+                      <Progress value={goal.progress || 0} className="h-1.5" />
+                    </div>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

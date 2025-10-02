@@ -265,15 +265,39 @@ Preferred communication style: Simple, everyday language.
 - Separate sections for active and completed goals
 - Goal creation with title and optional target date
 - Goal cards display progress, target date, and linked task count
+- Clickable goal cards navigate to goal detail pages
 - Quick actions: mark complete/incomplete, delete
 - Accessible via sidebar navigation
+
+### Goal Detail Page
+- **Location**: `client/src/pages/GoalDetail.tsx` (route: `/goals/:id`)
+- Individual goal detail view with comprehensive information
+- Shows goal name, target date, completion status, and progress
+- Statistics: total tasks, completed sessions, related categories
+- "Tasks for this Goal" section lists all linked tasks with priority badges
+- "Categories" sidebar shows categories containing tasks for this goal
+- Clickable category cards for cross-navigation
+- Back button returns to goals list
+- Accessible by clicking goals in sidebar or on goals page
 
 ### Categories Management Page
 - **Location**: `client/src/pages/Categories.tsx` (route: `/categories`)
 - Full-featured category management interface
 - Category creation with custom colors and protection toggle
 - Category cards show statistics: task count, session completion, total hours
+- Clickable category cards navigate to category detail pages
 - Inline editing for category names (colors are view-only in edit mode)
 - Delete confirmation dialog to prevent accidental removal
 - Color picker with preset palette for quick selection
 - Accessible via sidebar navigation
+
+### Category Detail Page
+- **Location**: `client/src/pages/CategoryDetail.tsx` (route: `/categories/:id`)
+- Individual category detail view showing all related data
+- Category header with color indicator and name
+- Statistics cards: task count, completed sessions, total time
+- "Tasks in this Category" section lists all tasks with session progress
+- "Related Goals" sidebar shows goals linked via tasks
+- Clickable goal cards for cross-navigation
+- Back button returns to categories list
+- Accessible by clicking categories in sidebar or on categories page
