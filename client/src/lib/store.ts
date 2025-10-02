@@ -1,0 +1,683 @@
+import { create } from "zustand";
+import { v4 as uuid } from "uuid";
+import dayjs from "dayjs";
+import type { Task, Session, QueueItem, Category, Goal, LongTermGoal, Priority, EnergyBand } from "@shared/schema";
+
+type State = {
+  categories: Category[];
+  tasks: Task[];
+  sessions: Session[];
+  queue: QueueItem[];
+  goals: Goal[];
+  longTermGoals: LongTermGoal[];
+  focusSessionId?: string | null;
+  seeded?: boolean;
+  currentView: "day" | "week" | "month";
+  selectedDate: Date;
+  showQuickAdd: boolean;
+  showQueue: boolean;
+  showFocusMode: boolean;
+};
+
+type Actions = {
+  // Categories
+  addCategory: (name: string, color?: string, parentId?: string | null, protectedFlag?: boolean) => string;
+  renameCategory: (id: string, name: string) => void;
+  deleteCategory: (id: string) => void;
+  toggleProtected: (id: string, value: boolean) => void;
+
+  // Goals
+  addGoal: (title: string, categoryId?: string | null, targetDate?: Date | null) => string;
+  completeGoal: (id: string, done: boolean) => void;
+  updateGoalProgress: (id: string, progress: number) => void;
+  addLongTermGoal: (title: string, horizon?: LongTermGoal["horizon"], targetDate?: Date | null) => string;
+  completeLongTermGoal: (id: string, done: boolean) => void;
+
+  // Tasks & Sessions
+  quickAdd: (p: {
+    title: string;
+    categoryId?: string | null;
+    subcategoryId?: string | null;
+    estMinutes: number;
+    priority?: Priority;
+    when?: Date;
+    goalId?: string | null;
+    longTermGoalId?: string | null;
+    soft?: boolean;
+    hardTime?: boolean;
+    splitAllowed?: boolean;
+    energy?: EnergyBand;
+  }) => void;
+  updateSession: (s: Partial<Session> & { id: string }) => void;
+  deleteSession: (id: string) => void;
+  moveSession: (sessionId: string, start: Date, end: Date) => void;
+
+  // Focus Mode
+  startFocus: (sessionId: string) => void;
+  completeFocus: (sessionId: string, actualMinutes: number) => void;
+  extendSession: (sessionId: string, minutes: number) => void;
+
+  // Queue
+  addToQueue: (qi: QueueItem) => void;
+  removeFromQueue: (id: string) => void;
+  scheduleFromQueue: (queueItemId: string, start: Date) => void;
+  clearQueue: () => void;
+
+  // UI State
+  setCurrentView: (view: "day" | "week" | "month") => void;
+  setSelectedDate: (date: Date) => void;
+  toggleQuickAdd: () => void;
+  toggleQueue: () => void;
+  closeFocusMode: () => void;
+  navigateDate: (direction: "prev" | "next" | "today") => void;
+};
+
+const STORAGE_KEY = "adhd-me-app";
+
+const fallback = (): State => ({
+  categories: [],
+  tasks: [],
+  sessions: [],
+  queue: [],
+  goals: [],
+  longTermGoals: [],
+  focusSessionId: null,
+  seeded: false,
+  currentView: "day",
+  selectedDate: new Date(),
+  showQuickAdd: false,
+  showQueue: false,
+  showFocusMode: false,
+});
+
+const load = (): State => {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return {
+        ...parsed,
+        selectedDate: new Date(parsed.selectedDate || new Date()),
+        showQuickAdd: false,
+        showQueue: false,
+        showFocusMode: false,
+      };
+    }
+    return fallback();
+  } catch {
+    return fallback();
+  }
+};
+
+const save = (s: State) => {
+  const toSave = {
+    ...s,
+    showQuickAdd: false,
+    showQueue: false,
+    showFocusMode: false,
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+};
+
+function seedDefaults(s: State): State {
+  if (s.seeded) return s;
+
+  const healthId = uuid();
+  const businessId = uuid();
+  const cleaningId = uuid();
+  const sonTimeId = uuid();
+  const uberId = uuid();
+  const degreeId = uuid();
+  const personalId = uuid();
+
+  const categories: Category[] = [
+    { id: healthId, name: "Health", color: "#22c55e", parentId: null, protected: true },
+    { id: businessId, name: "Business", color: "#60a5fa", parentId: null, protected: false },
+    { id: cleaningId, name: "Cleaning/Organization", color: "#a78bfa", parentId: null, protected: false },
+    { id: sonTimeId, name: "Time with Son", color: "#f59e0b", parentId: null, protected: true },
+    { id: uberId, name: "Uber Driving", color: "#f43f5e", parentId: null, protected: false },
+    { id: degreeId, name: "Online Degree", color: "#06b6d4", parentId: null, protected: false },
+    { id: personalId, name: "Personal Time/Relaxation", color: "#10b981", parentId: null, protected: true },
+    { id: uuid(), name: "Sleep", color: "#22c55e", parentId: healthId, protected: true },
+    { id: uuid(), name: "Workout", color: "#22c55e", parentId: healthId, protected: false },
+    { id: uuid(), name: "Outreach", color: "#60a5fa", parentId: businessId, protected: false },
+    { id: uuid(), name: "Deep Work", color: "#60a5fa", parentId: businessId, protected: false },
+  ];
+
+  const goals: Goal[] = [
+    {
+      id: uuid(),
+      title: "Launch MVP",
+      categoryId: businessId,
+      targetDate: dayjs().add(1, "month").toISOString(),
+      done: false,
+      progress: 65,
+    },
+    {
+      id: uuid(),
+      title: "Complete Course Module",
+      categoryId: degreeId,
+      targetDate: dayjs().add(1, "week").toISOString(),
+      done: false,
+      progress: 30,
+    },
+  ];
+
+  const longTermGoals: LongTermGoal[] = [
+    {
+      id: uuid(),
+      title: "Complete Online Degree",
+      horizon: "24m",
+      targetDate: dayjs().add(2, "year").toISOString(),
+      done: false,
+      progress: 25,
+    },
+    {
+      id: uuid(),
+      title: "Establish Sustainable Business",
+      horizon: "12m",
+      targetDate: dayjs().add(1, "year").toISOString(),
+      done: false,
+      progress: 40,
+    },
+  ];
+
+  // Create some sample sessions for today
+  const today = dayjs().startOf("day");
+  const sampleSessions: Session[] = [
+    {
+      id: uuid(),
+      taskId: uuid(),
+      title: "Morning Workout",
+      categoryId: healthId,
+      priority: 2,
+      start: today.hour(7).toISOString(),
+      end: today.hour(7).minute(30).toISOString(),
+      plannedMinutes: 30,
+      status: "done",
+      energy: "high",
+      soft: false,
+    },
+    {
+      id: uuid(),
+      taskId: uuid(),
+      title: "Time with Son - Park",
+      categoryId: sonTimeId,
+      priority: 1,
+      start: today.hour(8).toISOString(),
+      end: today.hour(9).minute(30).toISOString(),
+      plannedMinutes: 90,
+      status: "done",
+      energy: "high",
+      locked: true,
+      soft: false,
+    },
+    {
+      id: uuid(),
+      taskId: uuid(),
+      title: "Client Outreach Calls",
+      categoryId: businessId,
+      priority: 1,
+      start: today.hour(10).toISOString(),
+      end: today.hour(12).toISOString(),
+      plannedMinutes: 120,
+      status: "done",
+      energy: "med",
+      soft: true,
+      splittable: true,
+    },
+    {
+      id: uuid(),
+      taskId: uuid(),
+      title: "Lunch Break",
+      categoryId: personalId,
+      priority: 2,
+      start: today.hour(12).toISOString(),
+      end: today.hour(12).minute(45).toISOString(),
+      plannedMinutes: 45,
+      status: "done",
+      energy: "low",
+      soft: false,
+    },
+    {
+      id: uuid(),
+      taskId: uuid(),
+      title: "Deep Work - MVP Features",
+      categoryId: businessId,
+      priority: 1,
+      start: today.hour(13).toISOString(),
+      end: today.hour(15).toISOString(),
+      plannedMinutes: 120,
+      status: "in-progress",
+      energy: "high",
+      soft: true,
+      splittable: true,
+    },
+    {
+      id: uuid(),
+      taskId: uuid(),
+      title: "Study: Course Module 3",
+      categoryId: degreeId,
+      priority: 2,
+      start: today.hour(15).toISOString(),
+      end: today.hour(15).minute(45).toISOString(),
+      plannedMinutes: 45,
+      status: "planned",
+      energy: "med",
+      soft: true,
+    },
+    {
+      id: uuid(),
+      taskId: uuid(),
+      title: "House Cleaning",
+      categoryId: cleaningId,
+      priority: 3,
+      start: today.hour(16).toISOString(),
+      end: today.hour(17).minute(30).toISOString(),
+      plannedMinutes: 90,
+      status: "planned",
+      energy: "low",
+      soft: true,
+    },
+    {
+      id: uuid(),
+      taskId: uuid(),
+      title: "Uber Driving Shift",
+      categoryId: uberId,
+      priority: 2,
+      start: today.hour(18).toISOString(),
+      end: today.hour(21).toISOString(),
+      plannedMinutes: 180,
+      status: "planned",
+      energy: "med",
+      soft: true,
+    },
+    {
+      id: uuid(),
+      taskId: uuid(),
+      title: "Personal Time",
+      categoryId: personalId,
+      priority: 3,
+      start: today.hour(21).toISOString(),
+      end: today.hour(22).toISOString(),
+      plannedMinutes: 60,
+      status: "planned",
+      energy: "low",
+      soft: false,
+    },
+  ];
+
+  const queueItems: QueueItem[] = [
+    {
+      id: uuid(),
+      taskId: uuid(),
+      minutes: 45,
+      reason: "overflow",
+      suggestedSlots: [
+        {
+          start: dayjs().add(1, "day").hour(10).toISOString(),
+          end: dayjs().add(1, "day").hour(10).minute(45).toISOString(),
+        },
+        {
+          start: dayjs().add(1, "day").hour(15).toISOString(),
+          end: dayjs().add(1, "day").hour(15).minute(45).toISOString(),
+        },
+      ],
+    },
+    {
+      id: uuid(),
+      taskId: uuid(),
+      minutes: 30,
+      reason: "user",
+      suggestedSlots: [
+        {
+          start: today.hour(20).toISOString(),
+          end: today.hour(20).minute(30).toISOString(),
+        },
+        {
+          start: dayjs().add(1, "day").hour(7).toISOString(),
+          end: dayjs().add(1, "day").hour(7).minute(30).toISOString(),
+        },
+      ],
+    },
+    {
+      id: uuid(),
+      taskId: uuid(),
+      minutes: 60,
+      reason: "overlap",
+      suggestedSlots: [
+        {
+          start: dayjs().add(1, "day").hour(11).toISOString(),
+          end: dayjs().add(1, "day").hour(12).toISOString(),
+        },
+        {
+          start: dayjs().add(2, "day").hour(14).toISOString(),
+          end: dayjs().add(2, "day").hour(15).toISOString(),
+        },
+      ],
+    },
+  ];
+
+  return {
+    ...s,
+    categories,
+    goals,
+    longTermGoals,
+    sessions: sampleSessions,
+    queue: queueItems,
+    seeded: true,
+  };
+}
+
+export const useStore = create<State & Actions>((set, get) => ({
+  ...seedDefaults(load()),
+
+  // Categories
+  addCategory: (name, color, parentId = null, protectedFlag = false) => {
+    const id = uuid();
+    set((s) => {
+      const next = {
+        ...s,
+        categories: [...s.categories, { id, name, color, parentId, protected: protectedFlag }],
+      };
+      save(next);
+      return next;
+    });
+    return id;
+  },
+
+  renameCategory: (id, name) =>
+    set((s) => {
+      const categories = s.categories.map((c) => (c.id === id ? { ...c, name } : c));
+      const next = { ...s, categories };
+      save(next);
+      return next;
+    }),
+
+  deleteCategory: (id) =>
+    set((s) => {
+      const categories = s.categories.filter((c) => c.id !== id && c.parentId !== id);
+      const next = { ...s, categories };
+      save(next);
+      return next;
+    }),
+
+  toggleProtected: (id, value) =>
+    set((s) => {
+      const categories = s.categories.map((c) => (c.id === id ? { ...c, protected: value } : c));
+      const next = { ...s, categories };
+      save(next);
+      return next;
+    }),
+
+  // Goals
+  addGoal: (title, categoryId = null, targetDate = null) => {
+    const id = uuid();
+    set((s) => {
+      const g: Goal = {
+        id,
+        title,
+        categoryId,
+        targetDate: targetDate ? targetDate.toISOString() : null,
+        done: false,
+        progress: 0,
+      };
+      const next = { ...s, goals: [...s.goals, g] };
+      save(next);
+      return next;
+    });
+    return id;
+  },
+
+  completeGoal: (id, done) =>
+    set((s) => {
+      const goals = s.goals.map((g) => (g.id === id ? { ...g, done, progress: done ? 100 : g.progress } : g));
+      const next = { ...s, goals };
+      save(next);
+      return next;
+    }),
+
+  updateGoalProgress: (id, progress) =>
+    set((s) => {
+      const goals = s.goals.map((g) => (g.id === id ? { ...g, progress } : g));
+      const next = { ...s, goals };
+      save(next);
+      return next;
+    }),
+
+  addLongTermGoal: (title, horizon = "12m", targetDate = null) => {
+    const id = uuid();
+    set((s) => {
+      const g: LongTermGoal = {
+        id,
+        title,
+        horizon,
+        targetDate: targetDate ? targetDate.toISOString() : null,
+        done: false,
+        progress: 0,
+      };
+      const next = { ...s, longTermGoals: [...s.longTermGoals, g] };
+      save(next);
+      return next;
+    });
+    return id;
+  },
+
+  completeLongTermGoal: (id, done) =>
+    set((s) => {
+      const L = s.longTermGoals.map((g) => (g.id === id ? { ...g, done, progress: done ? 100 : g.progress } : g));
+      const next = { ...s, longTermGoals: L };
+      save(next);
+      return next;
+    }),
+
+  // Tasks & Sessions
+  quickAdd: ({
+    title,
+    categoryId = null,
+    subcategoryId = null,
+    estMinutes,
+    priority = 2,
+    when,
+    goalId = null,
+    longTermGoalId = null,
+    soft = true,
+    hardTime = false,
+    splitAllowed = true,
+    energy = "med",
+  }) => {
+    const taskId = uuid();
+    const sessionId = uuid();
+    const start = dayjs(when || new Date()).second(0).millisecond(0);
+    const end = start.add(estMinutes, "minute");
+
+    const task: Task = {
+      id: taskId,
+      title,
+      categoryId,
+      subcategoryId,
+      goalId,
+      longTermGoalId,
+      estMinutes,
+      priority,
+      splitAllowed,
+      hardTime,
+      energy,
+    };
+
+    const session: Session = {
+      id: sessionId,
+      taskId,
+      title,
+      categoryId,
+      subcategoryId,
+      priority,
+      start: start.toISOString(),
+      end: end.toISOString(),
+      plannedMinutes: estMinutes,
+      status: "planned",
+      soft,
+      splittable: splitAllowed,
+      locked: !!hardTime,
+      energy,
+    };
+
+    set((s) => {
+      const next = { ...s, tasks: [...s.tasks, task], sessions: [...s.sessions, session] };
+      save(next);
+      return next;
+    });
+  },
+
+  updateSession: (patch) =>
+    set((s) => {
+      const sessions = s.sessions.map((ss) => (ss.id === patch.id ? { ...ss, ...patch } : ss));
+      const next = { ...s, sessions };
+      save(next);
+      return next;
+    }),
+
+  deleteSession: (id) =>
+    set((s) => {
+      const sessions = s.sessions.filter((ss) => ss.id !== id);
+      const next = { ...s, sessions };
+      save(next);
+      return next;
+    }),
+
+  moveSession: (sessionId, start, end) =>
+    set((s) => {
+      const sessions = s.sessions.map((ss) =>
+        ss.id === sessionId
+          ? {
+              ...ss,
+              start: start.toISOString(),
+              end: end.toISOString(),
+              plannedMinutes: dayjs(end).diff(dayjs(start), "minute"),
+            }
+          : ss
+      );
+      const next = { ...s, sessions };
+      save(next);
+      return next;
+    }),
+
+  // Focus Mode
+  startFocus: (sessionId) =>
+    set((s) => {
+      const sessions = s.sessions.map((ss) =>
+        ss.id === sessionId ? { ...ss, status: "in-progress" as const } : ss
+      );
+      const next = { ...s, focusSessionId: sessionId, showFocusMode: true, sessions };
+      save(next);
+      return next;
+    }),
+
+  completeFocus: (sessionId, actualMinutes) => {
+    const state = get();
+    const session = state.sessions.find((ss) => ss.id === sessionId);
+    if (!session) return;
+
+    set((s) => {
+      const sessions = s.sessions.map((ss) =>
+        ss.id === sessionId ? { ...ss, actualMinutes, status: "done" as const } : ss
+      );
+      const next = { ...s, sessions, focusSessionId: null, showFocusMode: false };
+      save(next);
+      return next;
+    });
+  },
+
+  extendSession: (sessionId, minutes) =>
+    set((s) => {
+      const sessions = s.sessions.map((ss) => {
+        if (ss.id !== sessionId) return ss;
+        return {
+          ...ss,
+          end: dayjs(ss.end).add(minutes, "minute").toISOString(),
+          plannedMinutes: ss.plannedMinutes + minutes,
+        };
+      });
+      const next = { ...s, sessions };
+      save(next);
+      return next;
+    }),
+
+  // Queue
+  addToQueue: (qi) =>
+    set((s) => {
+      const next = { ...s, queue: [...s.queue, qi] };
+      save(next);
+      return next;
+    }),
+
+  removeFromQueue: (id) =>
+    set((s) => {
+      const next = { ...s, queue: s.queue.filter((q) => q.id !== id) };
+      save(next);
+      return next;
+    }),
+
+  scheduleFromQueue: (queueItemId, start) => {
+    const state = get();
+    const item = state.queue.find((q) => q.id === queueItemId);
+    if (!item) return;
+
+    const task = state.tasks.find((t) => t.id === item.taskId);
+    if (!task) return;
+
+    const end = dayjs(start).add(item.minutes, "minute");
+    const session: Session = {
+      id: uuid(),
+      taskId: task.id,
+      title: task.title,
+      categoryId: task.categoryId,
+      subcategoryId: task.subcategoryId,
+      priority: task.priority,
+      start: start.toISOString(),
+      end: end.toISOString(),
+      plannedMinutes: item.minutes,
+      status: "planned",
+      soft: true,
+      splittable: true,
+      energy: task.energy,
+    };
+
+    set((s) => {
+      const next = {
+        ...s,
+        sessions: [...s.sessions, session],
+        queue: s.queue.filter((q) => q.id !== queueItemId),
+      };
+      save(next);
+      return next;
+    });
+  },
+
+  clearQueue: () =>
+    set((s) => {
+      const next = { ...s, queue: [] };
+      save(next);
+      return next;
+    }),
+
+  // UI State
+  setCurrentView: (view) => set((s) => ({ ...s, currentView: view })),
+  setSelectedDate: (date) => set((s) => ({ ...s, selectedDate: date })),
+  toggleQuickAdd: () => set((s) => ({ ...s, showQuickAdd: !s.showQuickAdd })),
+  toggleQueue: () => set((s) => ({ ...s, showQueue: !s.showQueue })),
+  closeFocusMode: () => set((s) => ({ ...s, showFocusMode: false, focusSessionId: null })),
+
+  navigateDate: (direction) =>
+    set((s) => {
+      let newDate = dayjs(s.selectedDate);
+      if (direction === "prev") {
+        newDate = newDate.subtract(1, s.currentView === "day" ? "day" : s.currentView === "week" ? "week" : "month");
+      } else if (direction === "next") {
+        newDate = newDate.add(1, s.currentView === "day" ? "day" : s.currentView === "week" ? "week" : "month");
+      } else {
+        newDate = dayjs();
+      }
+      return { ...s, selectedDate: newDate.toDate() };
+    }),
+}));

@@ -1,0 +1,111 @@
+import { z } from "zod";
+
+export type Priority = 1 | 2 | 3;
+export type EnergyBand = "low" | "med" | "high";
+export type SessionStatus = "planned" | "in-progress" | "done" | "overdue" | "canceled";
+
+export interface Category {
+  id: string;
+  name: string;
+  color?: string;
+  parentId?: string | null;
+  protected?: boolean;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  description?: string;
+  categoryId?: string | null;
+  targetDate?: string | null;
+  done?: boolean;
+  progress?: number;
+}
+
+export interface LongTermGoal {
+  id: string;
+  title: string;
+  vision?: string;
+  horizon?: "3m" | "6m" | "12m" | "24m" | "36m" | "custom";
+  targetDate?: string | null;
+  done?: boolean;
+  progress?: number;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  categoryId?: string | null;
+  subcategoryId?: string | null;
+  goalId?: string | null;
+  longTermGoalId?: string | null;
+  estMinutes: number;
+  priority: Priority;
+  hardTime?: boolean;
+  splitAllowed?: boolean;
+  deadlineAt?: string | null;
+  windowStart?: string | null;
+  windowEnd?: string | null;
+  energy?: EnergyBand;
+  notes?: string;
+}
+
+export interface Session {
+  id: string;
+  taskId: string;
+  title: string;
+  categoryId?: string | null;
+  subcategoryId?: string | null;
+  priority: Priority;
+  start: string;
+  end: string;
+  plannedMinutes: number;
+  actualMinutes?: number;
+  status: SessionStatus;
+  locked?: boolean;
+  soft?: boolean;
+  splittable?: boolean;
+  energy?: EnergyBand;
+}
+
+export interface QueueItem {
+  id: string;
+  taskId: string;
+  minutes: number;
+  reason: "overflow" | "user" | "overlap";
+  suggestedSlots?: { start: string; end: string }[];
+}
+
+export const insertCategorySchema = z.object({
+  name: z.string().min(1),
+  color: z.string().optional(),
+  parentId: z.string().nullable().optional(),
+  protected: z.boolean().optional(),
+});
+
+export const insertGoalSchema = z.object({
+  title: z.string().min(1),
+  description: z.string().optional(),
+  categoryId: z.string().nullable().optional(),
+  targetDate: z.string().nullable().optional(),
+  done: z.boolean().optional(),
+  progress: z.number().min(0).max(100).optional(),
+});
+
+export const insertTaskSchema = z.object({
+  title: z.string().min(1),
+  categoryId: z.string().nullable().optional(),
+  subcategoryId: z.string().nullable().optional(),
+  goalId: z.string().nullable().optional(),
+  longTermGoalId: z.string().nullable().optional(),
+  estMinutes: z.number().min(5),
+  priority: z.number().min(1).max(3),
+  hardTime: z.boolean().optional(),
+  splitAllowed: z.boolean().optional(),
+  energy: z.enum(["low", "med", "high"]).optional(),
+  notes: z.string().optional(),
+});
+
+export type InsertCategory = z.infer<typeof insertCategorySchema>;
+export type InsertGoal = z.infer<typeof insertGoalSchema>;
+export type InsertTask = z.infer<typeof insertTaskSchema>;
