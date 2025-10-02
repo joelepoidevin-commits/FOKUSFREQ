@@ -29,7 +29,7 @@ type Actions = {
   toggleProtected: (id: string, value: boolean) => void;
 
   // Goals
-  addGoal: (title: string, categoryId?: string | null, targetDate?: Date | null) => string;
+  addGoal: (title: string, categoryId?: string | null, targetDate?: Date | null, estimatedTime?: number, estimatedTimeUnit?: TimeUnit) => string;
   completeGoal: (id: string, done: boolean) => void;
   updateGoalProgress: (id: string, progress: number) => void;
   addLongTermGoal: (title: string, horizon?: LongTermGoal["horizon"], targetDate?: Date | null) => string;
@@ -432,7 +432,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     }),
 
   // Goals
-  addGoal: (title, categoryId = null, targetDate = null) => {
+  addGoal: (title, categoryId = null, targetDate = null, estimatedTime = undefined, estimatedTimeUnit = undefined) => {
     const id = uuid();
     set((s) => {
       const g: Goal = {
@@ -442,6 +442,8 @@ export const useStore = create<State & Actions>((set, get) => ({
         targetDate: targetDate ? targetDate.toISOString() : null,
         done: false,
         progress: 0,
+        estimatedTime,
+        estimatedTimeUnit,
       };
       const next = { ...s, goals: [...s.goals, g] };
       save(next);

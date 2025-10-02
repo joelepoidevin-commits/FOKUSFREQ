@@ -1,20 +1,30 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useStore } from "@/lib/store";
+import { convertToMinutes, formatDuration } from "@/lib/timeUtils";
 import Sidebar from "@/components/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Plus, Trash2, CheckCircle2, Calendar as CalendarIcon, Target } from "lucide-react";
 import { format } from "date-fns";
-import type { Goal, Task } from "@/../../shared/schema";
+import type { Goal, Task, TimeUnit } from "@/../../shared/schema";
 
 export default function Goals() {
   const { goals, addGoal, completeGoal, deleteGoal, tasks } = useStore();
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [newGoalTitle, setNewGoalTitle] = useState("");
   const [newGoalTargetDate, setNewGoalTargetDate] = useState("");
+  const [newGoalEstTime, setNewGoalEstTime] = useState("");
+  const [newGoalTimeUnit, setNewGoalTimeUnit] = useState<TimeUnit>("hours");
 
   const activeGoals = goals.filter((g: Goal) => !g.done);
   const completedGoals = goals.filter((g: Goal) => g.done);
@@ -22,9 +32,14 @@ export default function Goals() {
   const handleAddGoal = () => {
     if (newGoalTitle.trim()) {
       const targetDate = newGoalTargetDate ? new Date(newGoalTargetDate) : null;
-      addGoal(newGoalTitle.trim(), null, targetDate);
+      const estimatedTime = newGoalEstTime ? parseInt(newGoalEstTime) : undefined;
+      const estimatedTimeUnit = estimatedTime ? newGoalTimeUnit : undefined;
+      
+      addGoal(newGoalTitle.trim(), null, targetDate, estimatedTime, estimatedTimeUnit);
       setNewGoalTitle("");
       setNewGoalTargetDate("");
+      setNewGoalEstTime("");
+      setNewGoalTimeUnit("hours");
       setShowAddGoal(false);
     }
   };
@@ -86,6 +101,31 @@ export default function Goals() {
                     data-testid="input-new-goal-date"
                   />
                 </div>
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Estimated Time (Optional)</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      type="number"
+                      value={newGoalEstTime}
+                      onChange={(e) => setNewGoalEstTime(e.target.value)}
+                      min="1"
+                      step="1"
+                      placeholder="Time"
+                      data-testid="input-new-goal-est-time"
+                    />
+                    <Select value={newGoalTimeUnit} onValueChange={(v) => setNewGoalTimeUnit(v as TimeUnit)}>
+                      <SelectTrigger data-testid="select-new-goal-time-unit">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="minutes">Minutes</SelectItem>
+                        <SelectItem value="hours">Hours</SelectItem>
+                        <SelectItem value="days">Days</SelectItem>
+                        <SelectItem value="months">Months</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
                 <div className="flex gap-2">
                   <Button onClick={handleAddGoal} data-testid="button-save-new-goal">
                     Add Goal
@@ -96,6 +136,8 @@ export default function Goals() {
                       setShowAddGoal(false);
                       setNewGoalTitle("");
                       setNewGoalTargetDate("");
+                      setNewGoalEstTime("");
+                      setNewGoalTimeUnit("hours");
                     }}
                     data-testid="button-cancel-new-goal"
                   >
