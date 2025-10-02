@@ -57,7 +57,8 @@ export default function GoalDetail() {
         energy: "med",
         soft: true,
         splitAllowed: true,
-        hardTime: false
+        hardTime: false,
+        notes: newTaskDescription.trim() || undefined
       });
       
       setNewTaskTitle("");
@@ -315,13 +316,13 @@ export default function GoalDetail() {
                                 {task.priority}
                               </Badge>
                             </div>
-                            {task.description && (
+                            {task.notes && (
                               <p className="text-sm text-muted-foreground mb-2">
-                                {task.description}
+                                {task.notes}
                               </p>
                             )}
                             <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                              <span>{task.estimatedMinutes} min estimated</span>
+                              <span>{task.estMinutes} min estimated</span>
                               <span>•</span>
                               <span>{completedTaskSessions.length}/{taskSessions.length} sessions done</span>
                               {taskCategory && (

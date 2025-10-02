@@ -1,16 +1,21 @@
 import { useEffect } from "react";
+import { Link } from "wouter";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import Calendar from "@/components/Calendar";
 import Sidebar from "@/components/Sidebar";
 import QuickAddPanel from "@/components/QuickAddPanel";
 import FocusMode from "@/components/FocusMode";
 import QueuePanel from "@/components/QueuePanel";
 import { TemplatesPanel } from "@/components/TemplatesPanel";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check, Clock, Layers, Target, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check, Clock, Layers, Target, FileText, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
 import { scheduleAllReminders, getReminderSettings } from "@/lib/notifications";
+import type { Goal, Task, Session, Category } from "@/../../shared/schema";
 
 export default function Home() {
   const {
@@ -18,6 +23,9 @@ export default function Home() {
     queue,
     currentView,
     selectedDate,
+    goals,
+    tasks,
+    categories,
     setCurrentView,
     navigateDate,
     startFocus,
@@ -26,21 +34,53 @@ export default function Home() {
   } = useStore();
 
   const today = dayjs(selectedDate);
-  const todaySessions = sessions.filter((s) => dayjs(s.start).isSame(today, "day"));
+  const todaySessions = sessions.filter((s: Session) => dayjs(s.start).isSame(today, "day"));
   
   const totalTasks = todaySessions.length;
-  const completedTasks = todaySessions.filter((s) => s.status === "done").length;
-  const totalHours = todaySessions.reduce((acc, s) => acc + s.plannedMinutes, 0) / 60;
+  const completedTasks = todaySessions.filter((s: Session) => s.status === "done").length;
+  const totalHours = todaySessions.reduce((acc, s: Session) => acc + s.plannedMinutes, 0) / 60;
   const queueCount = queue.length;
+
+  // Get active goals (top 3)
+  const activeGoals = goals.filter((g: Goal) => !g.done).slice(0, 3);
+
+  // Get today's agenda (next 5 upcoming sessions)
+  const upcomingSessions = sessions
+    .filter((s: Session) => {
+      const sessionStart = dayjs(s.start);
+      return sessionStart.isSame(today, "day") && s.status === "planned";
+    })
+    .sort((a: Session, b: Session) => dayjs(a.start).valueOf() - dayjs(b.start).valueOf())
+    .slice(0, 5);
 
   const getNextSession = () => {
     const now = dayjs();
     return sessions
-      .filter((s) => s.status === "planned" && dayjs(s.start).isAfter(now))
-      .sort((a, b) => dayjs(a.start).valueOf() - dayjs(b.start).valueOf())[0];
+      .filter((s: Session) => s.status === "planned" && dayjs(s.start).isAfter(now))
+      .sort((a: Session, b: Session) => dayjs(a.start).valueOf() - dayjs(b.start).valueOf())[0];
   };
 
   const nextSession = getNextSession();
+
+  const getPriorityColor = (priority: number) => {
+    switch (priority) {
+      case 4: return "text-red-600 bg-red-100";
+      case 3: return "text-orange-600 bg-orange-100";
+      case 2: return "text-yellow-600 bg-yellow-100";
+      case 1: return "text-blue-600 bg-blue-100";
+      default: return "text-gray-600 bg-gray-100";
+    }
+  };
+
+  const getPriorityLabel = (priority: number) => {
+    switch (priority) {
+      case 4: return "Critical";
+      case 3: return "High";
+      case 2: return "Medium";
+      case 1: return "Low";
+      default: return "Normal";
+    }
+  };
 
   useEffect(() => {
     const settings = getReminderSettings();
@@ -195,6 +235,132 @@ export default function Home() {
             </div>
           </div>
         </header>
+
+        {/* Dashboard Section - Goals and Agenda */}
+        <div className="px-6 py-4 bg-background border-b border-border overflow-y-auto max-h-64">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Active Goals */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                  <Target className="h-5 w-5 text-primary" />
+                  Active Goals
+                </h3>
+                <Link href="/goals">
+                  <Button variant="ghost" size="sm" data-testid="button-view-all-goals">
+                    View All
+                    <ArrowRight className="ml-1 h-4 w-4" />
+                  </Button>
+                </Link>
+              </div>
+              <div className="space-y-3">
+                {activeGoals.length === 0 ? (
+                  <Card className="p-4 text-center text-muted-foreground">
+                    <Target className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No active goals yet</p>
+                    <Link href="/goals">
+                      <Button variant="outline" size="sm" className="mt-2">
+                        Create Goal
+                      </Button>
+                    </Link>
+                  </Card>
+                ) : (
+                  activeGoals.map((goal: Goal) => {
+                    const goalTasks = tasks.filter((t: Task) => t.goalId === goal.id);
+                    return (
+                      <Link key={goal.id} href={`/goals/${goal.id}`}>
+                        <Card 
+                          className="p-3 hover:bg-muted/50 transition cursor-pointer" 
+                          data-testid={`home-goal-${goal.id}`}
+                        >
+                          <div className="flex items-start justify-between mb-2">
+                            <h4 className="font-medium text-foreground text-sm">{goal.title}</h4>
+                            <span className="text-lg font-bold text-primary">{goal.progress || 0}%</span>
+                          </div>
+                          <Progress value={goal.progress || 0} className="h-2 mb-2" />
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>{goalTasks.length} tasks</span>
+                            {goal.targetDate && (
+                              <span>Due: {dayjs(goal.targetDate).format("MMM D")}</span>
+                            )}
+                          </div>
+                        </Card>
+                      </Link>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Today's Agenda */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-accent" />
+                  Today's Agenda
+                </h3>
+              </div>
+              <div className="space-y-2">
+                {upcomingSessions.length === 0 ? (
+                  <Card className="p-4 text-center text-muted-foreground">
+                    <CalendarIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No upcoming tasks for today</p>
+                  </Card>
+                ) : (
+                  upcomingSessions.map((session: Session) => {
+                    const task = tasks.find((t: Task) => t.id === session.taskId);
+                    const category = session.categoryId ? categories.find((c: Category) => c.id === session.categoryId) : null;
+                    
+                    return (
+                      <Card 
+                        key={session.id} 
+                        className="p-3 hover:bg-muted/50 transition" 
+                        data-testid={`agenda-session-${session.id}`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="text-center min-w-[60px]">
+                            <p className="text-xs font-medium text-muted-foreground">
+                              {dayjs(session.start).format("h:mm A")}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {session.plannedMinutes}min
+                            </p>
+                          </div>
+                          <div className="flex-1">
+                            <h4 className="font-medium text-sm text-foreground mb-1">{session.title}</h4>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Badge 
+                                variant="outline" 
+                                className={cn("text-xs", getPriorityColor(session.priority))}
+                              >
+                                {getPriorityLabel(session.priority)}
+                              </Badge>
+                              {category && (
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                  <div
+                                    className="w-2 h-2 rounded-full"
+                                    style={{ backgroundColor: category.color || "#6b7280" }}
+                                  />
+                                  {category.name}
+                                </div>
+                              )}
+                              {task?.goalId && (
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                  <Target className="h-3 w-3" />
+                                  <span>Goal</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </Card>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
 
         {/* Calendar View */}
         <div className="flex-1 overflow-hidden p-6 bg-background">

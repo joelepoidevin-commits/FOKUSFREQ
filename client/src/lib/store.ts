@@ -506,6 +506,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     hardTime = false,
     splitAllowed = true,
     energy = "med",
+    notes = undefined,
   }) => {
     const taskId = uuid();
     const sessionId = uuid();
@@ -524,6 +525,7 @@ export const useStore = create<State & Actions>((set, get) => ({
       splitAllowed,
       hardTime,
       energy,
+      notes,
     };
 
     const session: Session = {
