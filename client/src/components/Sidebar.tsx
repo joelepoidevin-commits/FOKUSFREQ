@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Lock, Calendar, Target, Layers, Clock, Settings, Brain, BarChart3 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Plus, Lock, Calendar, Target, Layers, Clock, Settings, Brain, BarChart3, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link, useLocation } from "wouter";
 import { SettingsDialog } from "@/components/SettingsDialog";
@@ -10,6 +11,11 @@ import { SettingsDialog } from "@/components/SettingsDialog";
 export default function Sidebar() {
   const [location] = useLocation();
   const [showSettings, setShowSettings] = useState(false);
+  const [showAddCategory, setShowAddCategory] = useState(false);
+  const [showAddGoal, setShowAddGoal] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newGoalTitle, setNewGoalTitle] = useState("");
+  
   const {
     categories,
     goals,
@@ -19,10 +25,30 @@ export default function Sidebar() {
     toggleQuickAdd,
     toggleQueue,
     setCurrentView,
+    addCategory,
+    addGoal,
   } = useStore();
 
   const topCategories = categories.filter((c) => !c.parentId);
   const activeGoals = goals.filter((g) => !g.done).slice(0, 2);
+
+  const handleAddCategory = () => {
+    if (newCategoryName.trim()) {
+      const colors = ["#10b981", "#3b82f6", "#8b5cf6", "#f59e0b", "#ef4444", "#06b6d4", "#ec4899"];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      addCategory(newCategoryName.trim(), color);
+      setNewCategoryName("");
+      setShowAddCategory(false);
+    }
+  };
+
+  const handleAddGoal = () => {
+    if (newGoalTitle.trim()) {
+      addGoal(newGoalTitle.trim());
+      setNewGoalTitle("");
+      setShowAddGoal(false);
+    }
+  };
 
   return (
     <aside className="w-72 bg-card border-r border-border flex flex-col">
@@ -124,6 +150,7 @@ export default function Sidebar() {
               Categories
             </h3>
             <button
+              onClick={() => setShowAddCategory(!showAddCategory)}
               className="text-muted-foreground hover:text-foreground"
               data-testid="button-add-category"
             >
@@ -131,6 +158,42 @@ export default function Sidebar() {
             </button>
           </div>
           <div className="space-y-1">
+            {showAddCategory && (
+              <div className="flex items-center gap-1 px-3 py-2">
+                <Input
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleAddCategory();
+                    if (e.key === "Escape") {
+                      setShowAddCategory(false);
+                      setNewCategoryName("");
+                    }
+                  }}
+                  placeholder="Category name..."
+                  className="h-7 text-sm"
+                  autoFocus
+                  data-testid="input-category-name"
+                />
+                <button
+                  onClick={handleAddCategory}
+                  className="text-green-600 hover:text-green-700"
+                  data-testid="button-save-category"
+                >
+                  <Check className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => {
+                    setShowAddCategory(false);
+                    setNewCategoryName("");
+                  }}
+                  className="text-muted-foreground hover:text-foreground"
+                  data-testid="button-cancel-category"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
             {topCategories.map((category) => (
               <div
                 key={category.id}
@@ -157,6 +220,7 @@ export default function Sidebar() {
               Active Goals
             </h3>
             <button
+              onClick={() => setShowAddGoal(!showAddGoal)}
               className="text-muted-foreground hover:text-foreground"
               data-testid="button-add-goal"
             >
@@ -164,6 +228,42 @@ export default function Sidebar() {
             </button>
           </div>
           <div className="space-y-2">
+            {showAddGoal && (
+              <div className="flex items-center gap-1 px-3 py-2">
+                <Input
+                  value={newGoalTitle}
+                  onChange={(e) => setNewGoalTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleAddGoal();
+                    if (e.key === "Escape") {
+                      setShowAddGoal(false);
+                      setNewGoalTitle("");
+                    }
+                  }}
+                  placeholder="Goal title..."
+                  className="h-7 text-sm"
+                  autoFocus
+                  data-testid="input-goal-title"
+                />
+                <button
+                  onClick={handleAddGoal}
+                  className="text-green-600 hover:text-green-700"
+                  data-testid="button-save-goal"
+                >
+                  <Check className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => {
+                    setShowAddGoal(false);
+                    setNewGoalTitle("");
+                  }}
+                  className="text-muted-foreground hover:text-foreground"
+                  data-testid="button-cancel-goal"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
             {activeGoals.map((goal) => (
               <div
                 key={goal.id}
