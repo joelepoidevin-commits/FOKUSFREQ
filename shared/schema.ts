@@ -32,6 +32,34 @@ export interface LongTermGoal {
   progress?: number;
 }
 
+export type RecurrenceFrequency = "daily" | "weekly" | "biweekly" | "monthly";
+
+export interface RecurrenceRule {
+  frequency: RecurrenceFrequency;
+  interval?: number;
+  daysOfWeek?: number[]; // 0=Sunday, 6=Saturday
+  endDate?: string | null;
+  count?: number | null; // Max occurrences
+}
+
+export interface TaskTemplate {
+  id: string;
+  name: string;
+  title: string;
+  categoryId?: string | null;
+  subcategoryId?: string | null;
+  goalId?: string | null;
+  longTermGoalId?: string | null;
+  estMinutes: number;
+  priority: Priority;
+  hardTime?: boolean;
+  splitAllowed?: boolean;
+  energy?: EnergyBand;
+  notes?: string;
+  recurrence?: RecurrenceRule | null;
+  preferredTimeOfDay?: string | null; // HH:mm format
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -48,6 +76,9 @@ export interface Task {
   windowEnd?: string | null;
   energy?: EnergyBand;
   notes?: string;
+  templateId?: string | null;
+  recurrenceId?: string | null; // Links recurring instances
+  dependencies?: string[]; // Task IDs this task depends on
 }
 
 export interface Session {

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { v4 as uuid } from "uuid";
 import dayjs from "dayjs";
-import type { Task, Session, QueueItem, Category, Goal, LongTermGoal, Priority, EnergyBand } from "@shared/schema";
+import type { Task, Session, QueueItem, Category, Goal, LongTermGoal, Priority, EnergyBand, TaskTemplate, RecurrenceRule } from "@shared/schema";
 
 type State = {
   categories: Category[];
@@ -10,6 +10,7 @@ type State = {
   queue: QueueItem[];
   goals: Goal[];
   longTermGoals: LongTermGoal[];
+  templates: TaskTemplate[];
   focusSessionId?: string | null;
   seeded?: boolean;
   currentView: "day" | "week" | "month";
@@ -17,6 +18,7 @@ type State = {
   showQuickAdd: boolean;
   showQueue: boolean;
   showFocusMode: boolean;
+  showTemplates: boolean;
 };
 
 type Actions = {
@@ -63,11 +65,19 @@ type Actions = {
   scheduleFromQueue: (queueItemId: string, start: Date) => void;
   clearQueue: () => void;
 
+  // Templates
+  addTemplate: (template: Omit<TaskTemplate, "id">) => string;
+  updateTemplate: (id: string, updates: Partial<TaskTemplate>) => void;
+  deleteTemplate: (id: string) => void;
+  createTaskFromTemplate: (templateId: string, when?: Date) => void;
+  generateRecurringTasks: (templateId: string, startDate: Date, endDate: Date) => void;
+
   // UI State
   setCurrentView: (view: "day" | "week" | "month") => void;
   setSelectedDate: (date: Date) => void;
   toggleQuickAdd: () => void;
   toggleQueue: () => void;
+  toggleTemplates: () => void;
   closeFocusMode: () => void;
   navigateDate: (direction: "prev" | "next" | "today") => void;
 };
@@ -81,6 +91,7 @@ const fallback = (): State => ({
   queue: [],
   goals: [],
   longTermGoals: [],
+  templates: [],
   focusSessionId: null,
   seeded: false,
   currentView: "day",
@@ -88,6 +99,7 @@ const fallback = (): State => ({
   showQuickAdd: false,
   showQueue: false,
   showFocusMode: false,
+  showTemplates: false,
 });
 
 const load = (): State => {
@@ -101,6 +113,8 @@ const load = (): State => {
         showQuickAdd: false,
         showQueue: false,
         showFocusMode: false,
+        showTemplates: false,
+        templates: parsed.templates || [],
       };
     }
     return fallback();
@@ -115,6 +129,7 @@ const save = (s: State) => {
     showQuickAdd: false,
     showQueue: false,
     showFocusMode: false,
+    showTemplates: false,
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
 };
@@ -661,11 +676,193 @@ export const useStore = create<State & Actions>((set, get) => ({
       return next;
     }),
 
+  // Templates
+  addTemplate: (template) => {
+    const id = uuid();
+    set((s) => {
+      const next = { ...s, templates: [...s.templates, { ...template, id }] };
+      save(next);
+      return next;
+    });
+    return id;
+  },
+
+  updateTemplate: (id, updates) =>
+    set((s) => {
+      const templates = s.templates.map((t) => (t.id === id ? { ...t, ...updates } : t));
+      const next = { ...s, templates };
+      save(next);
+      return next;
+    }),
+
+  deleteTemplate: (id) =>
+    set((s) => {
+      const templates = s.templates.filter((t) => t.id !== id);
+      const next = { ...s, templates };
+      save(next);
+      return next;
+    }),
+
+  createTaskFromTemplate: (templateId, when) => {
+    const state = get();
+    const template = state.templates.find((t) => t.id === templateId);
+    if (!template) return;
+
+    const taskId = uuid();
+    const sessionId = uuid();
+    const start = dayjs(when || new Date()).second(0).millisecond(0);
+    const end = start.add(template.estMinutes, "minute");
+
+    const task: Task = {
+      id: taskId,
+      title: template.title,
+      categoryId: template.categoryId,
+      subcategoryId: template.subcategoryId,
+      goalId: template.goalId,
+      longTermGoalId: template.longTermGoalId,
+      estMinutes: template.estMinutes,
+      priority: template.priority,
+      splitAllowed: template.splitAllowed,
+      hardTime: template.hardTime,
+      energy: template.energy,
+      notes: template.notes,
+      templateId: template.id,
+    };
+
+    const session: Session = {
+      id: sessionId,
+      taskId,
+      title: template.title,
+      categoryId: template.categoryId,
+      subcategoryId: template.subcategoryId,
+      priority: template.priority,
+      start: start.toISOString(),
+      end: end.toISOString(),
+      plannedMinutes: template.estMinutes,
+      status: "planned",
+      soft: !template.hardTime,
+      splittable: template.splitAllowed,
+      locked: template.hardTime,
+      energy: template.energy,
+    };
+
+    set((s) => {
+      const next = { ...s, tasks: [...s.tasks, task], sessions: [...s.sessions, session] };
+      save(next);
+      return next;
+    });
+  },
+
+  generateRecurringTasks: (templateId, startDate, endDate) => {
+    const state = get();
+    const template = state.templates.find((t) => t.id === templateId);
+    if (!template || !template.recurrence) return;
+
+    const recurrence = template.recurrence;
+    const newTasks: Task[] = [];
+    const newSessions: Session[] = [];
+    const recurrenceId = uuid();
+
+    let current = dayjs(startDate);
+    const end = dayjs(endDate);
+    let count = 0;
+
+    while (current.isBefore(end) || current.isSame(end, "day")) {
+      if (recurrence.count && count >= recurrence.count) break;
+      if (recurrence.endDate && current.isAfter(dayjs(recurrence.endDate))) break;
+
+      let shouldCreate = false;
+
+      if (recurrence.frequency === "daily") {
+        shouldCreate = true;
+      } else if (recurrence.frequency === "weekly") {
+        shouldCreate = recurrence.daysOfWeek?.includes(current.day()) ?? false;
+      } else if (recurrence.frequency === "biweekly") {
+        const weeksSince = current.diff(startDate, "week");
+        shouldCreate = weeksSince % 2 === 0 && (recurrence.daysOfWeek?.includes(current.day()) ?? false);
+      } else if (recurrence.frequency === "monthly") {
+        shouldCreate = current.date() === dayjs(startDate).date();
+      }
+
+      if (shouldCreate) {
+        const taskId = uuid();
+        const sessionId = uuid();
+        
+        let start = current;
+        if (template.preferredTimeOfDay) {
+          const [hours, minutes] = template.preferredTimeOfDay.split(":").map(Number);
+          start = current.hour(hours).minute(minutes);
+        }
+        start = start.second(0).millisecond(0);
+        const sessionEnd = start.add(template.estMinutes, "minute");
+
+        const task: Task = {
+          id: taskId,
+          title: template.title,
+          categoryId: template.categoryId,
+          subcategoryId: template.subcategoryId,
+          goalId: template.goalId,
+          longTermGoalId: template.longTermGoalId,
+          estMinutes: template.estMinutes,
+          priority: template.priority,
+          splitAllowed: template.splitAllowed,
+          hardTime: template.hardTime,
+          energy: template.energy,
+          notes: template.notes,
+          templateId: template.id,
+          recurrenceId,
+        };
+
+        const session: Session = {
+          id: sessionId,
+          taskId,
+          title: template.title,
+          categoryId: template.categoryId,
+          subcategoryId: template.subcategoryId,
+          priority: template.priority,
+          start: start.toISOString(),
+          end: sessionEnd.toISOString(),
+          plannedMinutes: template.estMinutes,
+          status: "planned",
+          soft: !template.hardTime,
+          splittable: template.splitAllowed,
+          locked: template.hardTime,
+          energy: template.energy,
+        };
+
+        newTasks.push(task);
+        newSessions.push(session);
+        count++;
+      }
+
+      if (recurrence.frequency === "daily") {
+        current = current.add(recurrence.interval || 1, "day");
+      } else if (recurrence.frequency === "weekly" || recurrence.frequency === "biweekly") {
+        current = current.add(1, "day");
+      } else if (recurrence.frequency === "monthly") {
+        current = current.add(recurrence.interval || 1, "month");
+      }
+    }
+
+    if (newTasks.length > 0) {
+      set((s) => {
+        const next = {
+          ...s,
+          tasks: [...s.tasks, ...newTasks],
+          sessions: [...s.sessions, ...newSessions],
+        };
+        save(next);
+        return next;
+      });
+    }
+  },
+
   // UI State
   setCurrentView: (view) => set((s) => ({ ...s, currentView: view })),
   setSelectedDate: (date) => set((s) => ({ ...s, selectedDate: date })),
   toggleQuickAdd: () => set((s) => ({ ...s, showQuickAdd: !s.showQuickAdd })),
   toggleQueue: () => set((s) => ({ ...s, showQueue: !s.showQueue })),
+  toggleTemplates: () => set((s) => ({ ...s, showTemplates: !s.showTemplates })),
   closeFocusMode: () => set((s) => ({ ...s, showFocusMode: false, focusSessionId: null })),
 
   navigateDate: (direction) =>

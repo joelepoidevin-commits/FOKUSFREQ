@@ -5,7 +5,8 @@ import Sidebar from "@/components/Sidebar";
 import QuickAddPanel from "@/components/QuickAddPanel";
 import FocusMode from "@/components/FocusMode";
 import QueuePanel from "@/components/QueuePanel";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check, Clock, Layers, Target } from "lucide-react";
+import { TemplatesPanel } from "@/components/TemplatesPanel";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check, Clock, Layers, Target, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
 
@@ -18,6 +19,8 @@ export default function Home() {
     setCurrentView,
     navigateDate,
     startFocus,
+    showTemplates,
+    toggleTemplates,
   } = useStore();
 
   const today = dayjs(selectedDate);
@@ -111,6 +114,16 @@ export default function Home() {
                 </Button>
               </div>
 
+              {/* Templates Button */}
+              <Button
+                variant="outline"
+                onClick={toggleTemplates}
+                data-testid="button-templates"
+              >
+                <FileText className="mr-2 h-4 w-4" />
+                Templates
+              </Button>
+
               {/* Start Next Session */}
               {nextSession && (
                 <Button
@@ -186,6 +199,7 @@ export default function Home() {
       <QuickAddPanel />
       <FocusMode />
       <QueuePanel />
+      {showTemplates && <TemplatesPanel />}
     </div>
   );
 }
