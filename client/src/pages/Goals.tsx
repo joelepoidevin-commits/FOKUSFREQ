@@ -200,12 +200,20 @@ export default function Goals() {
                           </div>
                           
                           <div className="space-y-3">
-                            {goal.targetDate && (
-                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <CalendarIcon className="h-4 w-4" />
-                                <span>Target: {format(new Date(goal.targetDate), "MMM d, yyyy")}</span>
-                              </div>
-                            )}
+                            <div className="flex items-center gap-4 flex-wrap text-sm text-muted-foreground">
+                              {goal.targetDate && (
+                                <div className="flex items-center gap-2">
+                                  <CalendarIcon className="h-4 w-4" />
+                                  <span>Target: {format(new Date(goal.targetDate), "MMM d, yyyy")}</span>
+                                </div>
+                              )}
+                              {goal.estimatedTime && goal.estimatedTimeUnit && (
+                                <div className="flex items-center gap-2">
+                                  <Target className="h-4 w-4" />
+                                  <span>Est: {goal.estimatedTime} {goal.estimatedTimeUnit}</span>
+                                </div>
+                              )}
+                            </div>
                             
                             <div>
                               <div className="flex items-center justify-between text-sm mb-2">
