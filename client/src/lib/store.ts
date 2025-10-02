@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { v4 as uuid } from "uuid";
 import dayjs from "dayjs";
-import type { Task, Session, QueueItem, Category, Goal, LongTermGoal, Priority, EnergyBand, TaskTemplate, RecurrenceRule } from "@shared/schema";
+import type { Task, Session, QueueItem, Category, Goal, LongTermGoal, Priority, EnergyBand, TaskTemplate, RecurrenceRule, TimeUnit } from "@shared/schema";
 
 type State = {
   categories: Category[];
@@ -41,6 +41,8 @@ type Actions = {
     categoryId?: string | null;
     subcategoryId?: string | null;
     estMinutes: number;
+    estimatedTime?: number;
+    estimatedTimeUnit?: TimeUnit;
     priority?: Priority;
     when?: Date;
     goalId?: string | null;
@@ -49,6 +51,7 @@ type Actions = {
     hardTime?: boolean;
     splitAllowed?: boolean;
     energy?: EnergyBand;
+    notes?: string;
   }) => void;
   updateSession: (s: Partial<Session> & { id: string }) => void;
   deleteSession: (id: string) => void;

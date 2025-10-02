@@ -6,13 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import Calendar from "@/components/Calendar";
 import Sidebar from "@/components/Sidebar";
 import QuickAddPanel from "@/components/QuickAddPanel";
 import FocusMode from "@/components/FocusMode";
 import QueuePanel from "@/components/QueuePanel";
 import { TemplatesPanel } from "@/components/TemplatesPanel";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check, Clock, Layers, Target, FileText, ArrowRight } from "lucide-react";
+import { Calendar as CalendarIcon, Check, Clock, Layers, Target, ArrowRight, TrendingUp, ListTodo } from "lucide-react";
 import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
 import { scheduleAllReminders, getReminderSettings } from "@/lib/notifications";
@@ -22,16 +21,11 @@ export default function Home() {
   const {
     sessions,
     queue,
-    currentView,
     selectedDate,
     goals,
     tasks,
     categories,
-    setCurrentView,
-    navigateDate,
-    startFocus,
     showTemplates,
-    toggleTemplates,
   } = useStore();
 
   const today = dayjs(selectedDate);
@@ -101,90 +95,26 @@ export default function Home() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-2xl font-bold text-foreground" data-testid="text-page-title">
-                Today's Schedule
+                Dashboard
               </h2>
               <p className="text-sm text-muted-foreground mt-1">
-                {today.format("dddd, MMMM D, YYYY")}
+                Welcome back! Here's your overview for {today.format("dddd, MMMM D, YYYY")}
               </p>
             </div>
 
             <div className="flex items-center gap-3">
-              {/* View Toggle */}
-              <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
-                <Button
-                  variant={currentView === "day" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setCurrentView("day")}
-                  data-testid="button-view-day"
-                >
-                  Day
+              <Link href="/calendar">
+                <Button variant="outline" data-testid="button-view-calendar">
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  View Calendar
                 </Button>
-                <Button
-                  variant={currentView === "week" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setCurrentView("week")}
-                  data-testid="button-view-week"
-                >
-                  Week
+              </Link>
+              <Link href="/analytics">
+                <Button variant="outline" data-testid="button-view-analytics">
+                  <TrendingUp className="mr-2 h-4 w-4" />
+                  Analytics
                 </Button>
-                <Button
-                  variant={currentView === "month" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setCurrentView("month")}
-                  data-testid="button-view-month"
-                >
-                  Month
-                </Button>
-              </div>
-
-              {/* Date Navigation */}
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigateDate("prev")}
-                  data-testid="button-nav-prev"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => navigateDate("today")}
-                  data-testid="button-nav-today"
-                >
-                  Today
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigateDate("next")}
-                  data-testid="button-nav-next"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-
-              {/* Templates Button */}
-              <Button
-                variant="outline"
-                onClick={toggleTemplates}
-                data-testid="button-templates"
-              >
-                <FileText className="mr-2 h-4 w-4" />
-                Templates
-              </Button>
-
-              {/* Start Next Session */}
-              {nextSession && (
-                <Button
-                  onClick={() => startFocus(nextSession.id)}
-                  className="bg-accent hover:bg-accent/90"
-                  data-testid="button-start-next"
-                >
-                  <Target className="mr-2 h-4 w-4" />
-                  Start Next
-                </Button>
-              )}
+              </Link>
             </div>
           </div>
 
@@ -237,9 +167,10 @@ export default function Home() {
           </div>
         </header>
 
-        {/* Dashboard Section - Goals and Agenda */}
-        <div className="px-6 py-4 bg-background border-b border-border overflow-y-auto max-h-64">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Main Dashboard Content */}
+        <div className="flex-1 overflow-y-auto p-6 bg-background">
+          <div className="max-w-7xl mx-auto space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Active Goals */}
             <div>
               <div className="flex items-center justify-between mb-3">
@@ -360,13 +291,53 @@ export default function Home() {
                 )}
               </div>
             </div>
-          </div>
-        </div>
+            </div>
 
-        {/* Calendar View */}
-        <div className="flex-1 overflow-hidden p-6 bg-background">
-          <div className="bg-card rounded-xl shadow-sm border border-border h-full">
-            <Calendar />
+            {/* Recent Activity Section */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                  <ListTodo className="h-5 w-5 text-primary" />
+                  Recent Tasks
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {tasks.slice(0, 6).map((task: Task) => {
+                  const taskSessions = sessions.filter((s: Session) => s.taskId === task.id);
+                  const completedSessions = taskSessions.filter((s: Session) => s.status === "done");
+                  const category = task.categoryId ? categories.find((c: Category) => c.id === task.categoryId) : null;
+                  
+                  return (
+                    <Card key={task.id} className="p-4 hover:bg-muted/50 transition">
+                      <div className="flex items-start justify-between mb-2">
+                        <h4 className="font-medium text-sm text-foreground">{task.title}</h4>
+                        <Badge 
+                          variant="outline" 
+                          className={cn("text-xs ml-2", getPriorityColor(task.priority))}
+                        >
+                          {getPriorityLabel(task.priority)}
+                        </Badge>
+                      </div>
+                      {task.notes && (
+                        <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{task.notes}</p>
+                      )}
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        {category && (
+                          <div className="flex items-center gap-1">
+                            <div
+                              className="w-2 h-2 rounded-full"
+                              style={{ backgroundColor: category.color || "#6b7280" }}
+                            />
+                            {category.name}
+                          </div>
+                        )}
+                        <span>{completedSessions.length}/{taskSessions.length} done</span>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       </main>

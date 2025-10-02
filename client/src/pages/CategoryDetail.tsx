@@ -1,18 +1,36 @@
+import { useState } from "react";
 import { useRoute, Link } from "wouter";
 import { useStore } from "@/lib/store";
+import { convertToMinutes } from "@/lib/timeUtils";
 import Sidebar from "@/components/Sidebar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, Layers, Clock, Target, CheckCircle2, Circle } from "lucide-react";
-import type { Category, Task, Goal, Session } from "@/../../shared/schema";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ArrowLeft, Layers, Clock, Target, CheckCircle2, Circle, Plus } from "lucide-react";
+import type { Category, Task, Goal, Session, TimeUnit, Priority } from "@/../../shared/schema";
 
 export default function CategoryDetail() {
   const [, params] = useRoute("/categories/:id");
   const categoryId = params?.id;
   
-  const { categories, tasks, goals, sessions } = useStore();
+  const { categories, tasks, goals, sessions, quickAdd, addGoal } = useStore();
+  
+  const [showAddTask, setShowAddTask] = useState(false);
+  const [showAddGoal, setShowAddGoal] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [newTaskEstTime, setNewTaskEstTime] = useState("");
+  const [newTaskTimeUnit, setNewTaskTimeUnit] = useState<TimeUnit>("hours");
+  const [newTaskPriority, setNewTaskPriority] = useState<Priority>(2);
+  const [newGoalTitle, setNewGoalTitle] = useState("");
   
   const category = categories.find((c: Category) => c.id === categoryId);
   const categoryTasks = tasks.filter((t: Task) => t.categoryId === categoryId);
@@ -21,8 +39,11 @@ export default function CategoryDetail() {
     return task?.categoryId === categoryId;
   });
   
-  const relatedGoalIds = new Set(categoryTasks.filter((t: Task) => t.goalId).map((t: Task) => t.goalId));
-  const relatedGoals = goals.filter((g: Goal) => relatedGoalIds.has(g.id));
+  // Get goals linked to tasks in this category OR goals directly linked to this category
+  const taskLinkedGoalIds = new Set(categoryTasks.filter((t: Task) => t.goalId).map((t: Task) => t.goalId));
+  const relatedGoals = goals.filter((g: Goal) => 
+    taskLinkedGoalIds.has(g.id) || g.categoryId === categoryId
+  );
   
   const completedSessions = categorySessions.filter((s: Session) => s.status === "done");
   const totalHours = categorySessions.reduce((acc: number, s: Session) => {
@@ -130,10 +151,112 @@ export default function CategoryDetail() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
-              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                <Layers className="w-5 h-5 text-primary" />
-                Tasks in this Category
-              </h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-primary" />
+                  Tasks in this Category
+                </h2>
+                <Button
+                  onClick={() => setShowAddTask(!showAddTask)}
+                  size="sm"
+                  data-testid="button-add-task-category"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Task
+                </Button>
+              </div>
+              
+              {showAddTask && (
+                <Card className="p-4 mb-4" data-testid="card-add-task-category">
+                  <h3 className="font-semibold mb-3">New Task</h3>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-sm font-medium mb-1 block">Title</label>
+                      <Input
+                        value={newTaskTitle}
+                        onChange={(e) => setNewTaskTitle(e.target.value)}
+                        placeholder="Task title"
+                        data-testid="input-category-task-title"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium mb-1 block">Estimated Time</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input
+                          type="number"
+                          value={newTaskEstTime}
+                          onChange={(e) => setNewTaskEstTime(e.target.value)}
+                          min="1"
+                          placeholder="Time"
+                          data-testid="input-category-task-time"
+                        />
+                        <Select value={newTaskTimeUnit} onValueChange={(v) => setNewTaskTimeUnit(v as TimeUnit)}>
+                          <SelectTrigger data-testid="select-category-task-unit">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="minutes">Minutes</SelectItem>
+                            <SelectItem value="hours">Hours</SelectItem>
+                            <SelectItem value="days">Days</SelectItem>
+                            <SelectItem value="months">Months</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium mb-1 block">Priority</label>
+                      <Select value={newTaskPriority.toString()} onValueChange={(v) => setNewTaskPriority(parseInt(v) as Priority)}>
+                        <SelectTrigger data-testid="select-category-task-priority">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">Low</SelectItem>
+                          <SelectItem value="2">Medium</SelectItem>
+                          <SelectItem value="3">High</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => {
+                          if (newTaskTitle.trim() && newTaskEstTime && categoryId) {
+                            const estMinutes = convertToMinutes(parseInt(newTaskEstTime), newTaskTimeUnit);
+                            quickAdd({
+                              title: newTaskTitle.trim(),
+                              categoryId,
+                              estMinutes,
+                              priority: newTaskPriority,
+                              estimatedTime: parseInt(newTaskEstTime),
+                              estimatedTimeUnit: newTaskTimeUnit,
+                            });
+                            setNewTaskTitle("");
+                            setNewTaskEstTime("");
+                            setNewTaskTimeUnit("hours");
+                            setNewTaskPriority(2);
+                            setShowAddTask(false);
+                          }
+                        }}
+                        data-testid="button-save-category-task"
+                      >
+                        Add Task
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowAddTask(false);
+                          setNewTaskTitle("");
+                          setNewTaskEstTime("");
+                          setNewTaskTimeUnit("hours");
+                          setNewTaskPriority(2);
+                        }}
+                        data-testid="button-cancel-category-task"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              )}
               <div className="space-y-3">
                 {categoryTasks.length === 0 ? (
                   <Card className="p-8 text-center text-muted-foreground">
@@ -154,19 +277,19 @@ export default function CategoryDetail() {
                               <h3 className="font-semibold text-foreground">{task.title}</h3>
                               <Badge 
                                 variant="outline" 
-                                className={getPriorityColor(task.priority)}
+                                className={getPriorityColor(task.priority.toString())}
                                 data-testid={`badge-priority-${task.id}`}
                               >
-                                {task.priority}
+                                Priority {task.priority}
                               </Badge>
                             </div>
-                            {task.description && (
+                            {task.notes && (
                               <p className="text-sm text-muted-foreground mb-2">
-                                {task.description}
+                                {task.notes}
                               </p>
                             )}
                             <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                              <span>{task.estimatedMinutes} min estimated</span>
+                              <span>{task.estMinutes} min estimated</span>
                               <span>•</span>
                               <span>{completedTaskSessions.length}/{taskSessions.length} sessions done</span>
                               {taskGoal && (
@@ -189,10 +312,61 @@ export default function CategoryDetail() {
             </div>
 
             <div>
-              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                <Target className="w-5 h-5 text-primary" />
-                Related Goals
-              </h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold flex items-center gap-2">
+                  <Target className="w-5 h-5 text-primary" />
+                  Related Goals
+                </h2>
+                <Button
+                  onClick={() => setShowAddGoal(!showAddGoal)}
+                  size="sm"
+                  data-testid="button-add-goal-category"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Goal
+                </Button>
+              </div>
+              
+              {showAddGoal && (
+                <Card className="p-4 mb-4" data-testid="card-add-goal-category">
+                  <h3 className="font-semibold mb-3">New Goal</h3>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-sm font-medium mb-1 block">Title</label>
+                      <Input
+                        value={newGoalTitle}
+                        onChange={(e) => setNewGoalTitle(e.target.value)}
+                        placeholder="Goal title"
+                        data-testid="input-category-goal-title"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => {
+                          if (newGoalTitle.trim() && categoryId) {
+                            addGoal(newGoalTitle.trim(), categoryId);
+                            setNewGoalTitle("");
+                            setShowAddGoal(false);
+                          }
+                        }}
+                        data-testid="button-save-category-goal"
+                      >
+                        Add Goal
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowAddGoal(false);
+                          setNewGoalTitle("");
+                        }}
+                        data-testid="button-cancel-category-goal"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              )}
               <div className="space-y-3">
                 {relatedGoals.length === 0 ? (
                   <Card className="p-6 text-center text-muted-foreground">

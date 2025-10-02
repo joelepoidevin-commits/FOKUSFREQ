@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/Home";
+import CalendarPage from "@/pages/CalendarPage";
 import Analytics from "@/pages/Analytics";
 import Goals from "@/pages/Goals";
 import GoalDetail from "@/pages/GoalDetail";
@@ -15,6 +16,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/calendar" component={CalendarPage} />
       <Route path="/analytics" component={Analytics} />
       <Route path="/goals/:id" component={GoalDetail} />
       <Route path="/goals" component={Goals} />

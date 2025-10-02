@@ -82,10 +82,24 @@ export default function Sidebar() {
         <div className="space-y-1">
           <Link href="/">
             <button
+              className={cn(
+                "flex items-center gap-3 px-3 py-2 rounded-md w-full text-left transition",
+                location === "/"
+                  ? "bg-muted text-foreground font-medium"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+              data-testid="nav-home"
+            >
+              <Brain className="w-5 h-5" />
+              <span>Home</span>
+            </button>
+          </Link>
+          <Link href="/calendar">
+            <button
               onClick={() => setCurrentView("day")}
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-md w-full text-left transition",
-                location === "/" && currentView === "day"
+                location === "/calendar"
                   ? "bg-muted text-foreground font-medium"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
