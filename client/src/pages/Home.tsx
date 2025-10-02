@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import Calendar from "@/components/Calendar";
@@ -9,6 +10,7 @@ import { TemplatesPanel } from "@/components/TemplatesPanel";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Check, Clock, Layers, Target, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
+import { scheduleAllReminders, getReminderSettings } from "@/lib/notifications";
 
 export default function Home() {
   const {
@@ -39,6 +41,13 @@ export default function Home() {
   };
 
   const nextSession = getNextSession();
+
+  useEffect(() => {
+    const settings = getReminderSettings();
+    if (settings.enabled) {
+      scheduleAllReminders(sessions, settings);
+    }
+  }, [sessions]);
 
   return (
     <div className="flex h-screen">

@@ -1,12 +1,15 @@
+import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Plus, Lock, Calendar, Target, Layers, Clock, Settings, Brain, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link, useLocation } from "wouter";
+import { SettingsDialog } from "@/components/SettingsDialog";
 
 export default function Sidebar() {
   const [location] = useLocation();
+  const [showSettings, setShowSettings] = useState(false);
   const {
     categories,
     goals,
@@ -194,12 +197,15 @@ export default function Sidebar() {
           </div>
           <button
             className="text-muted-foreground hover:text-foreground"
+            onClick={() => setShowSettings(true)}
             data-testid="button-settings"
           >
             <Settings className="h-4 w-4" />
           </button>
         </div>
       </div>
+
+      <SettingsDialog open={showSettings} onOpenChange={setShowSettings} />
     </aside>
   );
 }
