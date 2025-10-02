@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { useStore } from "@/lib/store";
+import { formatDuration } from "@/lib/timeUtils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -323,7 +324,7 @@ export default function Home() {
                               {dayjs(session.start).format("h:mm A")}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              {session.plannedMinutes}min
+                              {formatDuration(session.plannedMinutes)}
                             </p>
                           </div>
                           <div className="flex-1">

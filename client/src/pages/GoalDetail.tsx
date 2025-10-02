@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useRoute, Link } from "wouter";
 import { useStore } from "@/lib/store";
+import { convertToMinutes, formatDuration } from "@/lib/timeUtils";
 import Sidebar from "@/components/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/select";
 import { ArrowLeft, Target, Calendar as CalendarIcon, Layers, Circle, CheckCircle2, Plus } from "lucide-react";
 import { format } from "date-fns";
-import type { Goal, Task, Category, Session } from "@/../../shared/schema";
+import type { Goal, Task, Category, Session, TimeUnit } from "@/../../shared/schema";
 
 export default function GoalDetail() {
   const [, params] = useRoute("/goals/:id");
@@ -31,6 +32,7 @@ export default function GoalDetail() {
   const [newTaskCategory, setNewTaskCategory] = useState<string>("");
   const [newTaskPriority, setNewTaskPriority] = useState("medium");
   const [newTaskDuration, setNewTaskDuration] = useState("30");
+  const [newTaskTimeUnit, setNewTaskTimeUnit] = useState<TimeUnit>("minutes");
   
   const goal = goals.find((g: Goal) => g.id === goalId);
   const goalTasks = tasks.filter((t: Task) => t.goalId === goalId);
@@ -47,10 +49,15 @@ export default function GoalDetail() {
         critical: 4
       };
       
+      const durationValue = parseInt(newTaskDuration);
+      const estMinutes = convertToMinutes(durationValue, newTaskTimeUnit);
+      
       quickAdd({
         title: newTaskTitle.trim(),
         categoryId: newTaskCategory || null,
-        estMinutes: parseInt(newTaskDuration),
+        estMinutes,
+        estimatedTime: durationValue,
+        estimatedTimeUnit: newTaskTimeUnit,
         priority: priorityMap[newTaskPriority] || 2,
         goalId: goalId,
         when: new Date(),
@@ -66,6 +73,7 @@ export default function GoalDetail() {
       setNewTaskCategory("");
       setNewTaskPriority("medium");
       setNewTaskDuration("30");
+      setNewTaskTimeUnit("minutes");
       setShowAddTask(false);
     }
   };
@@ -250,15 +258,29 @@ export default function GoalDetail() {
                       </div>
                     </div>
                     <div>
-                      <Label>Estimated Duration (minutes)</Label>
-                      <Input
-                        type="number"
-                        value={newTaskDuration}
-                        onChange={(e) => setNewTaskDuration(e.target.value)}
-                        min="5"
-                        step="5"
-                        data-testid="input-task-duration"
-                      />
+                      <Label>Estimated Duration</Label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input
+                          type="number"
+                          value={newTaskDuration}
+                          onChange={(e) => setNewTaskDuration(e.target.value)}
+                          min="1"
+                          step="1"
+                          data-testid="input-task-duration"
+                          placeholder="Duration"
+                        />
+                        <Select value={newTaskTimeUnit} onValueChange={(v) => setNewTaskTimeUnit(v as TimeUnit)}>
+                          <SelectTrigger data-testid="select-task-time-unit">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="minutes">Minutes</SelectItem>
+                            <SelectItem value="hours">Hours</SelectItem>
+                            <SelectItem value="days">Days</SelectItem>
+                            <SelectItem value="months">Months</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       <Button onClick={handleAddTask} data-testid="button-save-task">
@@ -322,7 +344,7 @@ export default function GoalDetail() {
                               </p>
                             )}
                             <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                              <span>{task.estMinutes} min estimated</span>
+                              <span>{formatDuration(task.estMinutes)} estimated</span>
                               <span>•</span>
                               <span>{completedTaskSessions.length}/{taskSessions.length} sessions done</span>
                               {taskCategory && (
