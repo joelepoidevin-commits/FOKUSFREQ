@@ -1,14 +1,16 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ExportDialog } from "@/components/ExportDialog";
 import { Link } from "wouter";
-import { ArrowLeft, TrendingUp, CheckCircle, Clock, BarChart3 } from "lucide-react";
+import { ArrowLeft, TrendingUp, CheckCircle, Clock, BarChart3, Download } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from "recharts";
 import dayjs from "dayjs";
 
 export default function Analytics() {
   const { sessions, categories, tasks } = useStore();
+  const [showExport, setShowExport] = useState(false);
 
   const stats = useMemo(() => {
     const now = dayjs();
@@ -90,6 +92,11 @@ export default function Analytics() {
               <p className="text-muted-foreground mt-1">Last 30 days performance overview</p>
             </div>
           </div>
+
+          <Button onClick={() => setShowExport(true)} data-testid="button-open-export">
+            <Download className="h-4 w-4 mr-2" />
+            Export Data
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
@@ -264,6 +271,8 @@ export default function Analytics() {
             )}
           </div>
         </Card>
+
+        <ExportDialog open={showExport} onOpenChange={setShowExport} />
       </div>
     </div>
   );
