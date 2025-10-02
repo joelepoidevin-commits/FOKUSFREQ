@@ -3,6 +3,7 @@ import { z } from "zod";
 export type Priority = 1 | 2 | 3;
 export type EnergyBand = "low" | "med" | "high";
 export type SessionStatus = "planned" | "in-progress" | "done" | "overdue" | "canceled";
+export type TimeUnit = "minutes" | "hours" | "days" | "months";
 
 export interface Category {
   id: string;
@@ -20,6 +21,8 @@ export interface Goal {
   targetDate?: string | null;
   done?: boolean;
   progress?: number;
+  estimatedTime?: number;
+  estimatedTimeUnit?: TimeUnit;
 }
 
 export interface LongTermGoal {
@@ -30,6 +33,8 @@ export interface LongTermGoal {
   targetDate?: string | null;
   done?: boolean;
   progress?: number;
+  estimatedTime?: number;
+  estimatedTimeUnit?: TimeUnit;
 }
 
 export type RecurrenceFrequency = "daily" | "weekly" | "biweekly" | "monthly";
@@ -51,6 +56,8 @@ export interface TaskTemplate {
   goalId?: string | null;
   longTermGoalId?: string | null;
   estMinutes: number;
+  estimatedTime?: number;
+  estimatedTimeUnit?: TimeUnit;
   priority: Priority;
   hardTime?: boolean;
   splitAllowed?: boolean;
@@ -68,6 +75,8 @@ export interface Task {
   goalId?: string | null;
   longTermGoalId?: string | null;
   estMinutes: number;
+  estimatedTime?: number;
+  estimatedTimeUnit?: TimeUnit;
   priority: Priority;
   hardTime?: boolean;
   splitAllowed?: boolean;
