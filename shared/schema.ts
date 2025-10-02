@@ -130,6 +130,8 @@ export const insertGoalSchema = z.object({
   targetDate: z.string().nullable().optional(),
   done: z.boolean().optional(),
   progress: z.number().min(0).max(100).optional(),
+  estimatedTime: z.number().positive().optional(),
+  estimatedTimeUnit: z.enum(["minutes", "hours", "days", "months"]).optional(),
 });
 
 export const insertTaskSchema = z.object({
@@ -144,6 +146,8 @@ export const insertTaskSchema = z.object({
   splitAllowed: z.boolean().optional(),
   energy: z.enum(["low", "med", "high"]).optional(),
   notes: z.string().optional(),
+  estimatedTime: z.number().positive().optional(),
+  estimatedTimeUnit: z.enum(["minutes", "hours", "days", "months"]).optional(),
 });
 
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
