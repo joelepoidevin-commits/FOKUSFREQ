@@ -2,9 +2,46 @@
 
 ## Overview
 
-ADHD ME is a client-side task and time management application specifically designed for individuals with ADHD. The app provides intelligent scheduling, focus sessions, and category-aware time redistribution to help users manage their tasks effectively. It features a calendar-based interface for visualizing scheduled sessions, a queue system for overflow tasks, and focus mode for time tracking.
+ADHD ME is a client-side task and time management application specifically designed for individuals with ADHD. The app provides intelligent scheduling, focus sessions, and category-aware time redistribution to help users manage their tasks effectively. It features a calendar-based interface for visualizing scheduled sessions, a queue system for overflow tasks, focus mode for time tracking, recurring tasks, analytics dashboard, notifications, data export, and task dependencies.
 
 The application is built as a fullstack TypeScript project but operates entirely on the client-side using localStorage for data persistence. The backend infrastructure is minimal and primarily serves the frontend application.
+
+## Recent Updates (Phase 2 - October 2025)
+
+### Recurring Tasks & Templates
+- Create task templates with recurrence rules (daily/weekly/monthly/custom)
+- Auto-generate recurring tasks with preferred time-of-day scheduling
+- Template management UI with recurrence configuration
+- Support for task instances linked to original templates
+
+### Analytics Dashboard
+- Category time distribution with pie charts
+- Completion rate tracking and visualization
+- 7-day performance trends with line charts
+- Detailed category statistics and metrics
+- Historical data filtering (excludes future sessions)
+
+### Reminder Notifications
+- Browser notification API integration
+- Configurable reminder timing (5/10/15/30 minutes before)
+- Notification permission management
+- Timer lifecycle management with cleanup
+- Settings dialog for notification preferences
+
+### Data Export
+- CSV export for spreadsheet analysis with proper escaping
+- JSON export for data backup and migration
+- Time period filtering (last 7/30 days, custom range)
+- Date range validation and error handling
+- Download functionality with auto-generated filenames
+
+### Task Dependencies
+- Link tasks with dependency relationships
+- Circular dependency detection and prevention
+- Multi-session completion tracking
+- Visual blocked task indicators (lock icon, amber highlight)
+- Session details dialog with dependency management
+- Automatic unblocking when dependencies complete
 
 ## User Preferences
 
@@ -30,19 +67,23 @@ Preferred communication style: Simple, everyday language.
 ### State Management
 
 **Zustand Store Structure**:
-- Categories, tasks, sessions, queue items, goals, and long-term goals stored in global state
+- Categories, tasks, sessions, queue items, goals, long-term goals, and templates stored in global state
 - Actions for CRUD operations on all entities
 - UI state management (current view, selected date, panel visibility)
 - Time redistribution logic for handling schedule overruns and underruns
 - Focus mode management with session tracking
+- Task dependency management (add/remove dependencies, blocking logic)
+- Template and recurring task generation
 
 **Data Models** (defined in `shared/schema.ts`):
-- Task: Core unit with priority, energy level, duration estimates, and scheduling constraints
+- Task: Core unit with priority, energy level, duration estimates, scheduling constraints, and dependencies
+- TaskTemplate: Reusable task patterns with recurrence rules
 - Session: Scheduled time blocks derived from tasks
 - Category: Hierarchical categorization with optional protection flag
 - Goal: Short-term objectives linked to tasks
 - LongTermGoal: Extended horizon goals (3-36 months)
 - QueueItem: Overflow tasks that couldn't fit in schedule
+- RecurrenceRule: Pattern definitions for recurring tasks (frequency, interval, end conditions)
 
 ### Backend Architecture
 
@@ -94,11 +135,17 @@ Preferred communication style: Simple, everyday language.
 ### User Interface Components
 
 **Main Views**:
-- Calendar View: Day/week/month visualization of scheduled sessions
+- Calendar View: Day/week/month visualization of scheduled sessions with blocked task indicators
+- Analytics Dashboard: Performance metrics, charts, and category statistics (route: `/analytics`)
 - Sidebar: Navigation, category overview, quick stats
 - Quick Add Panel: Rapid task entry with smart defaults
 - Queue Panel: Overflow task management with rescheduling
 - Focus Mode: Full-screen session tracking with timer
+- Templates Panel: Recurring task template management
+- Session Details Dialog: Task info, dependency management, and action controls
+- Dependencies Dialog: Visual dependency graph and relationship management
+- Settings Dialog: Notification preferences and app configuration
+- Export Dialog: Data export options with format and date range selection
 
 **UI Library**:
 - Radix UI for accessible, unstyled primitives
@@ -165,3 +212,47 @@ Preferred communication style: Simple, everyday language.
 - **uuid**: Unique identifier generation
 - **nanoid**: Compact unique ID generation
 - **wouter**: Lightweight routing library
+
+### Charts & Visualization
+- **recharts**: Chart library for analytics dashboard (pie charts, line charts, bar charts)
+
+## Feature Implementations
+
+### Recurring Tasks System
+- **Location**: `client/src/components/TemplatesPanel.tsx`, `client/src/lib/store.ts`
+- Templates store recurrence rules with frequency (daily/weekly/monthly)
+- Auto-generation creates task instances within date ranges
+- Supports preferred time-of-day scheduling
+- Tasks linked to templates via `templateId` and `recurrenceId`
+
+### Analytics & Reporting
+- **Location**: `client/src/pages/Analytics.tsx`
+- Real-time metrics calculation from historical sessions
+- Category time distribution visualization
+- Completion rate tracking per category
+- 7-day performance trends
+- Filters out future sessions for accurate historical data
+
+### Notification System
+- **Location**: `client/src/lib/notifications.ts`, `client/src/components/SettingsDialog.tsx`
+- Browser Notification API with permission handling
+- Timer-based scheduling with cleanup on disable
+- SSR-safe environment guards
+- Configurable reminder intervals (5/10/15/30 min)
+
+### Export Functionality
+- **Location**: `client/src/lib/export.ts`, `client/src/components/ExportDialog.tsx`
+- CSV generation with proper field escaping (commas, quotes, newlines)
+- JSON structured export with sessions, tasks, and categories
+- Date range filtering with validation
+- Inclusive boundary handling for time periods
+- Blob-based file download with auto-generated names
+
+### Task Dependencies
+- **Location**: `client/src/lib/store.ts`, `client/src/components/DependenciesDialog.tsx`, `client/src/components/SessionDetailsDialog.tsx`
+- Dependency graph stored in Task.dependencies array
+- Circular dependency detection with DFS cycle checking
+- Multi-session completion tracking (all sessions must be done)
+- Visual indicators: lock emoji, amber box-shadow, reduced opacity
+- Blocking logic prevents starting tasks with incomplete dependencies
+- Automatic unblocking when all dependency sessions complete
