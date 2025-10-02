@@ -274,6 +274,10 @@ Preferred communication style: Simple, everyday language.
 - Individual goal detail view with comprehensive information
 - Shows goal name, target date, completion status, and progress
 - Statistics: total tasks, completed sessions, related categories
+- **Add Task Button**: Create tasks directly for this goal with inline form
+  - Task form includes: title, description, category, priority, duration
+  - Tasks automatically linked to the goal
+  - Form validates and resets after creation
 - "Tasks for this Goal" section lists all linked tasks with priority badges
 - "Categories" sidebar shows categories containing tasks for this goal
 - Clickable category cards for cross-navigation

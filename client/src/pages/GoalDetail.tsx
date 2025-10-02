@@ -1,11 +1,22 @@
+import { useState } from "react";
 import { useRoute, Link } from "wouter";
 import { useStore } from "@/lib/store";
 import Sidebar from "@/components/Sidebar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, Target, Calendar as CalendarIcon, Layers, Circle, CheckCircle2 } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ArrowLeft, Target, Calendar as CalendarIcon, Layers, Circle, CheckCircle2, Plus } from "lucide-react";
 import { format } from "date-fns";
 import type { Goal, Task, Category, Session } from "@/../../shared/schema";
 
@@ -13,13 +24,50 @@ export default function GoalDetail() {
   const [, params] = useRoute("/goals/:id");
   const goalId = params?.id;
   
-  const { goals, tasks, categories, sessions } = useStore();
+  const { goals, tasks, categories, sessions, quickAdd } = useStore();
+  const [showAddTask, setShowAddTask] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [newTaskDescription, setNewTaskDescription] = useState("");
+  const [newTaskCategory, setNewTaskCategory] = useState<string>("");
+  const [newTaskPriority, setNewTaskPriority] = useState("medium");
+  const [newTaskDuration, setNewTaskDuration] = useState("30");
   
   const goal = goals.find((g: Goal) => g.id === goalId);
   const goalTasks = tasks.filter((t: Task) => t.goalId === goalId);
   
   const relatedCategoryIds = new Set(goalTasks.filter((t: Task) => t.categoryId).map((t: Task) => t.categoryId));
   const relatedCategories = categories.filter((c: Category) => relatedCategoryIds.has(c.id));
+
+  const handleAddTask = () => {
+    if (newTaskTitle.trim()) {
+      const priorityMap: Record<string, number> = {
+        low: 1,
+        medium: 2,
+        high: 3,
+        critical: 4
+      };
+      
+      quickAdd({
+        title: newTaskTitle.trim(),
+        categoryId: newTaskCategory || null,
+        estMinutes: parseInt(newTaskDuration),
+        priority: priorityMap[newTaskPriority] || 2,
+        goalId: goalId,
+        when: new Date(),
+        energy: "med",
+        soft: true,
+        splitAllowed: true,
+        hardTime: false
+      });
+      
+      setNewTaskTitle("");
+      setNewTaskDescription("");
+      setNewTaskCategory("");
+      setNewTaskPriority("medium");
+      setNewTaskDuration("30");
+      setShowAddTask(false);
+    }
+  };
 
   if (!goal) {
     return (
@@ -125,15 +173,127 @@ export default function GoalDetail() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
-              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                <Layers className="w-5 h-5 text-primary" />
-                Tasks for this Goal
-              </h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-primary" />
+                  Tasks for this Goal
+                </h2>
+                <Button
+                  onClick={() => setShowAddTask(!showAddTask)}
+                  size="sm"
+                  data-testid="button-add-task-to-goal"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Task
+                </Button>
+              </div>
+
+              {showAddTask && (
+                <Card className="p-4 mb-4" data-testid="card-add-task">
+                  <h3 className="font-semibold mb-4">Create Task for {goal.title}</h3>
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Task Title</Label>
+                      <Input
+                        value={newTaskTitle}
+                        onChange={(e) => setNewTaskTitle(e.target.value)}
+                        placeholder="What needs to be done?"
+                        data-testid="input-task-title"
+                      />
+                    </div>
+                    <div>
+                      <Label>Description (Optional)</Label>
+                      <Textarea
+                        value={newTaskDescription}
+                        onChange={(e) => setNewTaskDescription(e.target.value)}
+                        placeholder="Add details..."
+                        rows={2}
+                        data-testid="input-task-description"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Category</Label>
+                        <Select value={newTaskCategory} onValueChange={setNewTaskCategory}>
+                          <SelectTrigger data-testid="select-task-category">
+                            <SelectValue placeholder="Choose category" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {categories.map((cat: Category) => (
+                              <SelectItem key={cat.id} value={cat.id}>
+                                <div className="flex items-center gap-2">
+                                  <div
+                                    className="w-3 h-3 rounded-full"
+                                    style={{ backgroundColor: cat.color || "#6b7280" }}
+                                  />
+                                  {cat.name}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label>Priority</Label>
+                        <Select value={newTaskPriority} onValueChange={setNewTaskPriority}>
+                          <SelectTrigger data-testid="select-task-priority">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="low">Low</SelectItem>
+                            <SelectItem value="medium">Medium</SelectItem>
+                            <SelectItem value="high">High</SelectItem>
+                            <SelectItem value="critical">Critical</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div>
+                      <Label>Estimated Duration (minutes)</Label>
+                      <Input
+                        type="number"
+                        value={newTaskDuration}
+                        onChange={(e) => setNewTaskDuration(e.target.value)}
+                        min="5"
+                        step="5"
+                        data-testid="input-task-duration"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button onClick={handleAddTask} data-testid="button-save-task">
+                        Add Task
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowAddTask(false);
+                          setNewTaskTitle("");
+                          setNewTaskDescription("");
+                          setNewTaskCategory("");
+                        }}
+                        data-testid="button-cancel-task"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              )}
+
               <div className="space-y-3">
                 {goalTasks.length === 0 ? (
                   <Card className="p-8 text-center text-muted-foreground">
                     <Circle className="w-12 h-12 mx-auto mb-3 opacity-50" />
                     <p>No tasks linked to this goal yet</p>
+                    <Button
+                      onClick={() => setShowAddTask(true)}
+                      variant="outline"
+                      className="mt-4"
+                      data-testid="button-create-first-task"
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create First Task
+                    </Button>
                   </Card>
                 ) : (
                   goalTasks.map((task: Task) => {
