@@ -1,35 +1,39 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Calendar as RBC, Views, Event } from "react-big-calendar";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import { localizer } from "@/lib/calendar";
 import { useStore } from "@/lib/store";
+import { SessionDetailsDialog } from "./SessionDetailsDialog";
 import { Session } from "@shared/schema";
 import dayjs from "dayjs";
 
 interface CalendarEvent extends Event {
-  resource: Session & { color: string };
+  resource: Session & { color: string; isBlocked?: boolean };
 }
 
 export default function Calendar() {
-  const { sessions, categories, currentView, selectedDate, moveSession, startFocus } = useStore();
+  const { sessions, categories, currentView, selectedDate, moveSession, isTaskBlocked } = useStore();
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   const events: CalendarEvent[] = useMemo(() => {
     return sessions.map((s) => {
       const cat = categories.find((c) => c.id === s.categoryId);
+      const blocked = isTaskBlocked(s.taskId);
       return {
         id: s.id,
-        title: s.title,
+        title: blocked ? `🔒 ${s.title}` : s.title,
         start: new Date(s.start),
         end: new Date(s.end),
-        resource: { ...s, color: cat?.color ?? "#1f6feb" },
+        resource: { ...s, color: cat?.color ?? "#1f6feb", isBlocked: blocked },
       };
     });
-  }, [sessions, categories]);
+  }, [sessions, categories, isTaskBlocked]);
 
   const eventPropGetter = (event: CalendarEvent) => {
     const isInProgress = event.resource.status === "in-progress";
     const isDone = event.resource.status === "done";
     const isOverdue = event.resource.status === "overdue";
+    const isBlocked = event.resource.isBlocked;
 
     return {
       style: {
@@ -37,17 +41,15 @@ export default function Calendar() {
         border: "none",
         color: "#fff",
         borderLeft: `3px solid ${event.resource.color}`,
-        opacity: isDone ? 0.6 : 1,
+        opacity: isDone ? 0.6 : isBlocked ? 0.7 : 1,
         animation: isInProgress ? "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite" : "none",
-        boxShadow: isOverdue ? "0 0 0 2px #ef4444" : "none",
+        boxShadow: isOverdue ? "0 0 0 2px #ef4444" : isBlocked ? "0 0 0 2px #f59e0b" : "none",
       },
     };
   };
 
   const handleSelectEvent = (event: CalendarEvent) => {
-    if (event.resource.status === "in-progress") {
-      startFocus(event.resource.id);
-    }
+    setSelectedSessionId(event.resource.id);
   };
 
   const handleEventDrop = ({ event, start, end }: { event: CalendarEvent; start: Date; end: Date }) => {
@@ -66,28 +68,38 @@ export default function Calendar() {
   };
 
   return (
-    <div className="h-full">
-      <RBC
-        localizer={localizer}
-        events={events}
-        view={currentView === "day" ? Views.DAY : currentView === "week" ? Views.WEEK : Views.MONTH}
-        date={selectedDate}
-        onView={() => {}} // Controlled by our state
-        onNavigate={() => {}} // Controlled by our state
-        step={15}
-        timeslots={4}
-        min={new Date(0, 0, 0, 6, 0, 0)} // 6 AM
-        max={new Date(0, 0, 0, 23, 0, 0)} // 11 PM
-        onEventDrop={handleEventDrop}
-        onEventResize={handleEventResize}
-        onSelectEvent={handleSelectEvent}
-        resizable
-        draggableAccessor={() => true}
-        eventPropGetter={eventPropGetter}
-        formats={formats}
-        style={{ height: "100%" }}
-        data-testid="calendar-view"
-      />
-    </div>
+    <>
+      <div className="h-full">
+        <RBC
+          localizer={localizer}
+          events={events}
+          view={currentView === "day" ? Views.DAY : currentView === "week" ? Views.WEEK : Views.MONTH}
+          date={selectedDate}
+          onView={() => {}} // Controlled by our state
+          onNavigate={() => {}} // Controlled by our state
+          step={15}
+          timeslots={4}
+          min={new Date(0, 0, 0, 6, 0, 0)} // 6 AM
+          max={new Date(0, 0, 0, 23, 0, 0)} // 11 PM
+          onEventDrop={handleEventDrop}
+          onEventResize={handleEventResize}
+          onSelectEvent={handleSelectEvent}
+          resizable
+          draggableAccessor={() => true}
+          eventPropGetter={eventPropGetter}
+          formats={formats}
+          style={{ height: "100%" }}
+          data-testid="calendar-view"
+        />
+      </div>
+
+      {selectedSessionId && (
+        <SessionDetailsDialog
+          open={!!selectedSessionId}
+          onOpenChange={(open) => !open && setSelectedSessionId(null)}
+          sessionId={selectedSessionId}
+        />
+      )}
+    </>
   );
 }

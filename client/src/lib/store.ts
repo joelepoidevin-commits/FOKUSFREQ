@@ -53,6 +53,12 @@ type Actions = {
   updateSession: (s: Partial<Session> & { id: string }) => void;
   deleteSession: (id: string) => void;
   moveSession: (sessionId: string, start: Date, end: Date) => void;
+  
+  // Task Dependencies
+  addDependency: (taskId: string, dependsOnTaskId: string) => void;
+  removeDependency: (taskId: string, dependsOnTaskId: string) => void;
+  getBlockedTasks: () => Task[];
+  isTaskBlocked: (taskId: string) => boolean;
 
   // Focus Mode
   startFocus: (sessionId: string) => void;
@@ -855,6 +861,91 @@ export const useStore = create<State & Actions>((set, get) => ({
         return next;
       });
     }
+  },
+
+  // Task Dependencies
+  addDependency: (taskId, dependsOnTaskId) => {
+    const state = useStore.getState();
+    
+    if (taskId === dependsOnTaskId) {
+      throw new Error("A task cannot depend on itself");
+    }
+    
+    const checkCycle = (currentId: string, targetId: string, visited = new Set<string>()): boolean => {
+      if (visited.has(currentId)) return true;
+      if (currentId === targetId) return true;
+      
+      visited.add(currentId);
+      const task = state.tasks.find((t) => t.id === currentId);
+      const deps = task?.dependencies || [];
+      
+      return deps.some((depId) => checkCycle(depId, targetId, new Set(visited)));
+    };
+    
+    if (checkCycle(dependsOnTaskId, taskId)) {
+      throw new Error("Cannot add dependency: would create a circular dependency");
+    }
+    
+    set((s) => {
+      const tasks = s.tasks.map((t) => {
+        if (t.id === taskId) {
+          const currentDeps = t.dependencies || [];
+          if (currentDeps.includes(dependsOnTaskId)) {
+            return t;
+          }
+          return { ...t, dependencies: [...currentDeps, dependsOnTaskId] };
+        }
+        return t;
+      });
+      const next = { ...s, tasks };
+      save(next);
+      return next;
+    });
+  },
+
+  removeDependency: (taskId, dependsOnTaskId) =>
+    set((s) => {
+      const tasks = s.tasks.map((t) => {
+        if (t.id === taskId) {
+          const currentDeps = t.dependencies || [];
+          return { ...t, dependencies: currentDeps.filter((id) => id !== dependsOnTaskId) };
+        }
+        return t;
+      });
+      const next = { ...s, tasks };
+      save(next);
+      return next;
+    }),
+
+  getBlockedTasks: () => {
+    const state = useStore.getState();
+    
+    const isTaskComplete = (taskId: string): boolean => {
+      const taskSessions = state.sessions.filter((s) => s.taskId === taskId);
+      if (taskSessions.length === 0) return false;
+      return taskSessions.every((s) => s.status === "done");
+    };
+    
+    return state.tasks.filter((task) => {
+      const deps = task.dependencies || [];
+      return deps.some((depId) => !isTaskComplete(depId));
+    });
+  },
+
+  isTaskBlocked: (taskId) => {
+    const state = useStore.getState();
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task || !task.dependencies || task.dependencies.length === 0) {
+      return false;
+    }
+    
+    const isTaskComplete = (depTaskId: string): boolean => {
+      const taskSessions = state.sessions.filter((s) => s.taskId === depTaskId);
+      if (taskSessions.length === 0) return false;
+      return taskSessions.every((s) => s.status === "done");
+    };
+    
+    return task.dependencies.some((depId) => !isTaskComplete(depId));
   },
 
   // UI State
