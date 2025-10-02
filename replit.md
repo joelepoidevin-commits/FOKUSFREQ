@@ -137,6 +137,8 @@ Preferred communication style: Simple, everyday language.
 **Main Views**:
 - Calendar View: Day/week/month visualization of scheduled sessions with blocked task indicators
 - Analytics Dashboard: Performance metrics, charts, and category statistics (route: `/analytics`)
+- Goals Page: Dedicated page for managing short-term goals with creation, completion, and deletion (route: `/goals`)
+- Categories Page: Full category management with creation, editing, stats, and deletion (route: `/categories`)
 - Sidebar: Navigation, category overview, quick stats
 - Quick Add Panel: Rapid task entry with smart defaults
 - Queue Panel: Overflow task management with rescheduling
@@ -256,3 +258,22 @@ Preferred communication style: Simple, everyday language.
 - Visual indicators: lock emoji, amber box-shadow, reduced opacity
 - Blocking logic prevents starting tasks with incomplete dependencies
 - Automatic unblocking when all dependency sessions complete
+
+### Goals Management Page
+- **Location**: `client/src/pages/Goals.tsx` (route: `/goals`)
+- Dedicated page for comprehensive goal management
+- Separate sections for active and completed goals
+- Goal creation with title and optional target date
+- Goal cards display progress, target date, and linked task count
+- Quick actions: mark complete/incomplete, delete
+- Accessible via sidebar navigation
+
+### Categories Management Page
+- **Location**: `client/src/pages/Categories.tsx` (route: `/categories`)
+- Full-featured category management interface
+- Category creation with custom colors and protection toggle
+- Category cards show statistics: task count, session completion, total hours
+- Inline editing for category names (colors are view-only in edit mode)
+- Delete confirmation dialog to prevent accidental removal
+- Color picker with preset palette for quick selection
+- Accessible via sidebar navigation

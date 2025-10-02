@@ -109,20 +109,34 @@ export default function Sidebar() {
               <span>Analytics</span>
             </button>
           </Link>
-          <button
-            className="flex items-center gap-3 px-3 py-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition w-full text-left"
-            data-testid="nav-goals"
-          >
-            <Target className="w-5 h-5" />
-            <span>Goals</span>
-          </button>
-          <button
-            className="flex items-center gap-3 px-3 py-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition w-full text-left"
-            data-testid="nav-categories"
-          >
-            <Layers className="w-5 h-5" />
-            <span>Categories</span>
-          </button>
+          <Link href="/goals">
+            <button
+              className={cn(
+                "flex items-center gap-3 px-3 py-2 rounded-md w-full text-left transition",
+                location === "/goals"
+                  ? "bg-muted text-foreground font-medium"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+              data-testid="nav-goals"
+            >
+              <Target className="w-5 h-5" />
+              <span>Goals</span>
+            </button>
+          </Link>
+          <Link href="/categories">
+            <button
+              className={cn(
+                "flex items-center gap-3 px-3 py-2 rounded-md w-full text-left transition",
+                location === "/categories"
+                  ? "bg-muted text-foreground font-medium"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+              data-testid="nav-categories"
+            >
+              <Layers className="w-5 h-5" />
+              <span>Categories</span>
+            </button>
+          </Link>
           <button
             onClick={toggleQueue}
             className={cn(
