@@ -1,0 +1,839 @@
+bash -lc '
+set -e
+
+# 1) scaffold a React + TypeScript app with Vite
+npx create-vite@latest app --template react-ts
+
+cd app
+npm i
+
+# 2) install dependencies
+npm i zustand dayjs uuid react-big-calendar date-fns clsx
+npm i -D @types/uuid
+
+# 3) make dev server bind correctly in Replit
+sed -i "s/\"dev\": \"vite\"/\"dev\": \"vite --host 0.0.0.0 --port 3000\"/" package.json
+
+# 4) Vite + TS config
+cat > vite.config.ts << "EOF"
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+export default defineConfig({ plugins: [react()] });
+EOF
+
+cat > tsconfig.json << "EOF"
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "jsx": "react-jsx",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  }
+}
+EOF
+
+# 5) source folders
+mkdir -p src/components src/lib
+
+# 6) models
+cat > src/lib/models.ts << "EOF"
+export type Priority = 1 | 2 | 3;
+export type EnergyBand = "low" | "med" | "high";
+export type SessionStatus = "planned" | "in-progress" | "done" | "overdue" | "canceled";
+
+export interface Category {
+  id: string;
+  name: string;
+  color?: string;
+  parentId?: string | null; // null => top-level, otherwise subcategory of parentId
+  protected?: boolean;      // protect from auto-trim (e.g., family time)
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  description?: string;
+  categoryId?: string | null;
+  targetDate?: string | null;
+  done?: boolean;
+}
+
+export interface LongTermGoal {
+  id: string;
+  title: string;
+  vision?: string;
+  horizon?: "3m" | "6m" | "12m" | "24m" | "36m" | "custom";
+  targetDate?: string | null;
+  done?: boolean;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  categoryId?: string | null;
+  subcategoryId?: string | null;
+  goalId?: string | null;
+  longTermGoalId?: string | null;
+  estMinutes: number;
+  priority: Priority;
+  hardTime?: boolean;
+  splitAllowed?: boolean;
+  deadlineAt?: string | null;
+  windowStart?: string | null;
+  windowEnd?: string | null;
+  energy?: EnergyBand;
+  notes?: string;
+}
+
+export interface Session {
+  id: string;
+  taskId: string;
+  title: string;
+  categoryId?: string | null;
+  subcategoryId?: string | null;
+  priority: Priority;
+  start: string; // ISO
+  end: string;   // ISO
+  plannedMinutes: number;
+  actualMinutes?: number;
+  status: SessionStatus;
+  locked?: boolean;
+  soft?: boolean;
+  splittable?: boolean;
+}
+
+export interface QueueItem {
+  id: string;
+  taskId: string;
+  minutes: number;
+  reason: "overflow" | "user" | "overlap";
+  suggestedSlots?: { start: string; end: string }[];
+}
+EOF
+
+# 7) calendar localizer
+cat > src/lib/calendar.ts << "EOF"
+import { dateFnsLocalizer } from "react-big-calendar";
+import { format, parse, startOfWeek, getDay } from "date-fns";
+import enUS from "date-fns/locale/en-US";
+
+export const localizer = dateFnsLocalizer({
+  format,
+  parse,
+  startOfWeek: () => startOfWeek(new Date(), { weekStartsOn: 1 }),
+  getDay,
+  locales: { "en-US": enUS }
+});
+EOF
+
+# 8) redistribution (category-aware)
+cat > src/lib/redistribution.ts << "EOF"
+import dayjs from "dayjs";
+import type { Session, Category } from "./models";
+
+export function rebalance(
+  deltaMinutes: number,
+  sessionsIn: Session[],
+  categories: Category[],
+): Session[] {
+  if (!deltaMinutes) return sessionsIn;
+
+  const sessions = [...sessionsIn].sort(
+    (a, b) => dayjs(a.start).valueOf() - dayjs(b.start).valueOf()
+  );
+  const now = dayjs();
+  const isAfterNow = (s: Session) => dayjs(s.start).isAfter(now);
+
+  const isProtected = (s: Session) => {
+    const cat = categories.find(c => c.id === s.categoryId);
+    return !!cat?.protected || !!s.locked || !s.soft;
+  };
+
+  if (deltaMinutes > 0) {
+    // Overrun: free time from future, non-protected sessions
+    let remain = deltaMinutes;
+    for (let i = 0; i < sessions.length && remain > 0; i++) {
+      const s = sessions[i];
+      if (!isAfterNow(s)) continue;
+      if (isProtected(s)) continue;
+
+      const maxTrim = Math.min(Math.floor(s.plannedMinutes * 0.25), 15, remain);
+      if (maxTrim > 0) {
+        sessions[i] = {
+          ...s,
+          plannedMinutes: s.plannedMinutes - maxTrim,
+          end: dayjs(s.end).subtract(maxTrim, "minute").toISOString()
+        };
+        remain -= maxTrim;
+      }
+      if (remain > 0 && s.splittable && s.plannedMinutes > 15) {
+        const moveSlice = Math.min(s.plannedMinutes - 15, remain);
+        sessions[i] = {
+          ...s,
+          plannedMinutes: s.plannedMinutes - moveSlice,
+          end: dayjs(s.end).subtract(moveSlice, "minute").toISOString()
+        };
+        remain -= moveSlice;
+      }
+    }
+    return sessions;
+  } else {
+    // Underrun: pull the next session forward (simple model)
+    let extra = Math.abs(deltaMinutes);
+    for (let i = 0; i < sessions.length && extra > 0; i++) {
+      const s = sessions[i];
+      if (!isAfterNow(s)) continue;
+      const duration = dayjs(s.end).diff(dayjs(s.start), "minute");
+      const newStart = dayjs().add(1, "minute");
+      sessions[i] = { ...s, start: newStart.toISOString(), end: newStart.add(duration, "minute").toISOString() };
+      extra = 0;
+    }
+    return sessions;
+  }
+}
+EOF
+
+# 9) global store with categories, subcategories, goals
+cat > src/lib/store.ts << "EOF"
+import { create } from "zustand";
+import { v4 as uuid } from "uuid";
+import dayjs from "dayjs";
+import type { Task, Session, QueueItem, Category, Goal, LongTermGoal, Priority } from "./models";
+import { rebalance } from "./redistribution";
+
+type State = {
+  categories: Category[];
+  tasks: Task[];
+  sessions: Session[];
+  queue: QueueItem[];
+  goals: Goal[];
+  longTermGoals: LongTermGoal[];
+  focusSessionId?: string | null;
+  seeded?: boolean;
+};
+
+type Actions = {
+  addCategory: (name: string, color?: string, parentId?: string | null, protectedFlag?: boolean) => string;
+  renameCategory: (id: string, name: string) => void;
+  deleteCategory: (id: string) => void;
+  toggleProtected: (id: string, value: boolean) => void;
+
+  addGoal: (title: string, categoryId?: string | null, targetDate?: Date | null) => string;
+  completeGoal: (id: string, done: boolean) => void;
+  addLongTermGoal: (title: string, horizon?: LongTermGoal["horizon"], targetDate?: Date | null) => string;
+  completeLongTermGoal: (id: string, done: boolean) => void;
+
+  quickAdd: (p: {
+    title: string; categoryId?: string | null; subcategoryId?: string | null;
+    estMinutes: number; priority?: Priority; when?: Date;
+    goalId?: string | null; longTermGoalId?: string | null;
+    soft?: boolean; hardTime?: boolean; splitAllowed?: boolean;
+  }) => void;
+  updateSession: (s: Partial<Session> & { id: string }) => void;
+  startFocus: (sessionId: string) => void;
+  completeFocus: (sessionId: string, actualMinutes: number) => void;
+  extendSession: (sessionId: string, minutes: number) => void;
+  moveSession: (sessionId: string, start: Date, end: Date) => void;
+  addToQueue: (qi: QueueItem) => void;
+  pullFromQueueNow: () => void;
+};
+
+const STORAGE_KEY = "adhd-mvp-v2";
+
+const fallback = (): State => ({
+  categories: [],
+  tasks: [],
+  sessions: [],
+  queue: [],
+  goals: [],
+  longTermGoals: [],
+  focusSessionId: null,
+  seeded: false
+});
+
+const load = (): State => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || ""); }
+  catch { return fallback(); }
+};
+
+const save = (s: State) => localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+
+function seedDefaults(s: State): State {
+  if (s.seeded) return s;
+  const mkCat = (name: string, color?: string, protectedFlag?: boolean): Category => ({
+    id: uuid(), name, color, parentId: null, protected: protectedFlag
+  });
+
+  const base: Category[] = [
+    mkCat("Health", "#22c55e"),
+    mkCat("Business", "#60a5fa"),
+    mkCat("Cleaning/Organization", "#a78bfa"),
+    mkCat("Time with Son", "#f59e0b", true),
+    mkCat("Uber Driving", "#f43f5e"),
+    mkCat("Online Degree", "#06b6d4"),
+    mkCat("Personal Time/Relaxation", "#10b981")
+  ];
+
+  const subs: Category[] = [
+    { id: uuid(), name: "Sleep", parentId: base[0].id },
+    { id: uuid(), name: "Workout", parentId: base[0].id },
+    { id: uuid(), name: "Outreach", parentId: base[1].id },
+    { id: uuid(), name: "Deep Work", parentId: base[1].id }
+  ];
+
+  return { ...s, categories: [...base, ...subs], seeded: true };
+}
+
+export const useStore = create<State & Actions>((set, get) => ({
+  ...seedDefaults(load()),
+
+  addCategory: (name, color, parentId = null, protectedFlag = false) => {
+    const id = uuid();
+    set(s => {
+      const next = { ...s, categories: [...s.categories, { id, name, color, parentId, protected: protectedFlag }] };
+      save(next); return next;
+    });
+    return id;
+  },
+
+  renameCategory: (id, name) => set(s => {
+    const categories = s.categories.map(c => c.id === id ? { ...c, name } : c);
+    const next = { ...s, categories }; save(next); return next;
+  }),
+
+  deleteCategory: (id) => set(s => {
+    const categories = s.categories.filter(c => c.id !== id && c.parentId !== id);
+    const next = { ...s, categories }; save(next); return next;
+  }),
+
+  toggleProtected: (id, value) => set(s => {
+    const categories = s.categories.map(c => c.id === id ? { ...c, protected: value } : c);
+    const next = { ...s, categories }; save(next); return next;
+  }),
+
+  addGoal: (title, categoryId = null, targetDate = null) => {
+    const id = uuid();
+    set(s => {
+      const g: Goal = { id, title, categoryId, targetDate: targetDate ? targetDate.toISOString() : null, done: false };
+      const next = { ...s, goals: [...s.goals, g] };
+      save(next); return next;
+    });
+    return id;
+  },
+
+  completeGoal: (id, done) => set(s => {
+    const goals = s.goals.map(g => g.id === id ? { ...g, done } : g);
+    const next = { ...s, goals }; save(next); return next;
+  }),
+
+  addLongTermGoal: (title, horizon = "12m", targetDate = null) => {
+    const id = uuid();
+    set(s => {
+      const g: LongTermGoal = {
+        id, title, horizon, targetDate: targetDate ? targetDate.toISOString() : null, done: false
+      };
+      const next = { ...s, longTermGoals: [...s.longTermGoals, g] };
+      save(next); return next;
+    });
+    return id;
+  },
+
+  completeLongTermGoal: (id, done) => set(s => {
+    const L = s.longTermGoals.map(g => g.id === id ? { ...g, done } : g);
+    const next = { ...s, longTermGoals: L }; save(next); return next;
+  }),
+
+  quickAdd: ({
+    title, categoryId = null, subcategoryId = null, estMinutes, priority = 2,
+    when, goalId = null, longTermGoalId = null, soft = true, hardTime = false, splitAllowed = true
+  }) => {
+    const id = uuid();
+    const start = dayjs(when || new Date()).second(0).millisecond(0);
+    const end = start.add(estMinutes, "minute");
+
+    const task: Task = {
+      id, title, categoryId, subcategoryId, goalId, longTermGoalId,
+      estMinutes, priority, splitAllowed, hardTime
+    };
+
+    const session: Session = {
+      id: uuid(),
+      taskId: id,
+      title,
+      categoryId,
+      subcategoryId,
+      priority,
+      start: start.toISOString(),
+      end: end.toISOString(),
+      plannedMinutes: estMinutes,
+      status: "planned",
+      soft,
+      splittable: splitAllowed,
+      locked: !!hardTime
+    };
+
+    set(s => {
+      const next = { ...s, tasks: [...s.tasks, task], sessions: [...s.sessions, session] };
+      save(next); return next;
+    });
+  },
+
+  updateSession: (patch) => set(s => {
+    const sessions = s.sessions.map(ss => ss.id === patch.id ? { ...ss, ...patch } : ss);
+    const next = { ...s, sessions }; save(next); return next;
+  }),
+
+  startFocus: (sessionId) => set(s => {
+    const next = { ...s, focusSessionId: sessionId };
+    save(next); return next;
+  }),
+
+  completeFocus: (sessionId, actualMinutes) => {
+    const state = get();
+    const session = state.sessions.find(ss => ss.id === sessionId);
+    if (!session) return;
+    const planned = session.plannedMinutes;
+    const delta = actualMinutes - planned;
+
+    set(s => {
+      const sessions = s.sessions.map(ss =>
+        ss.id === sessionId ? { ...ss, actualMinutes, status: "done" } : ss
+      );
+      const after = rebalance(delta, sessions, s.categories);
+      const next = { ...s, sessions: after, focusSessionId: null };
+      save(next); return next;
+    });
+  },
+
+  extendSession: (sessionId, minutes) => set(s => {
+    const sessions = s.sessions.map(ss => {
+      if (ss.id !== sessionId) return ss;
+      return { ...ss, end: dayjs(ss.end).add(minutes, "minute").toISOString(), plannedMinutes: ss.plannedMinutes + minutes };
+    });
+    const next = { ...s, sessions }; save(next); return next;
+  }),
+
+  moveSession: (sessionId, start, end) => set(s => {
+    const sessions = s.sessions.map(ss => ss.id === sessionId
+      ? { ...ss, start: start.toISOString(), end: end.toISOString() }
+      : ss
+    );
+    const next = { ...s, sessions }; save(next); return next;
+  }),
+
+  addToQueue: (qi) => set(s => { const next = { ...s, queue: [...s.queue, qi] }; save(next); return next; }),
+
+  pullFromQueueNow: () => {
+    const s0 = get();
+    const item = s0.queue[0];
+    if (!item) return;
+    const now = dayjs();
+    const end = now.add(item.minutes, "minute");
+    const task = s0.tasks.find(t => t.id === item.taskId);
+    if (!task) return;
+
+    const session: Session = {
+      id: uuid(),
+      taskId: task.id,
+      title: task.title,
+      categoryId: task.categoryId,
+      subcategoryId: task.subcategoryId,
+      priority: task.priority,
+      start: now.toISOString(),
+      end: end.toISOString(),
+      plannedMinutes: item.minutes,
+      status: "planned",
+      soft: true,
+      splittable: true
+    };
+
+    const next = { ...s0, sessions: [...s0.sessions, session], queue: s0.queue.slice(1) };
+    save(next); set(next);
+  }
+}));
+EOF
+
+# 10) components
+cat > src/components/Calendar.tsx << "EOF"
+import { Calendar as RBC, Views } from "react-big-calendar";
+import "react-big-calendar/lib/css/react-big-calendar.css";
+import { localizer } from "../lib/calendar";
+import { useStore } from "../lib/store";
+import { useMemo } from "react";
+
+export default function Calendar() {
+  const sessions = useStore(s => s.sessions);
+  const categories = useStore(s => s.categories);
+  const moveSession = useStore(s => s.moveSession);
+
+  const events = useMemo(() => sessions.map(s => {
+    const cat = categories.find(c => c.id === s.categoryId);
+    return {
+      id: s.id,
+      title: s.title,
+      start: new Date(s.start),
+      end: new Date(s.end),
+      resource: { ...s, color: cat?.color ?? "#1f6feb" }
+    };
+  }), [sessions, categories]);
+
+  const eventPropGetter = (event: any) => ({
+    style: { backgroundColor: event.resource.color, border: "none", color: "#fff" }
+  });
+
+  return (
+    <div style={{ height: "70vh" }} className="dark-calendar">
+      <RBC
+        localizer={localizer}
+        events={events}
+        defaultView={Views.DAY}
+        views={[Views.DAY, Views.WEEK, Views.MONTH]}
+        step={15}
+        timeslots={4}
+        onEventDrop={({ event, start, end }) => moveSession(event.id as string, start, end)}
+        onEventResize={({ event, start, end }) => moveSession(event.id as string, start, end)}
+        resizable
+        draggableAccessor={() => true}
+        eventPropGetter={eventPropGetter}
+      />
+    </div>
+  );
+}
+EOF
+
+cat > src/components/QuickAdd.tsx << "EOF"
+import { useMemo, useState } from "react";
+import { useStore } from "../lib/store";
+import type { Goal, LongTermGoal } from "../lib/models";
+
+export default function QuickAdd() {
+  const { categories, goals, longTermGoals, quickAdd } = useStore(s => ({
+    categories: s.categories,
+    goals: s.goals,
+    longTermGoals: s.longTermGoals,
+    quickAdd: s.quickAdd
+  }));
+
+  const topCats = useMemo(() => categories.filter(c => !c.parentId), [categories]);
+  const [title, setTitle] = useState("");
+  const [catId, setCatId] = useState<string | undefined>(topCats[0]?.id);
+  const subcats = useMemo(() => categories.filter(c => c.parentId === catId), [categories, catId]);
+  const [subId, setSubId] = useState<string | undefined>(undefined);
+  const [minutes, setMinutes] = useState(45);
+  const [priority, setPriority] = useState(2);
+  const [goalId, setGoalId] = useState<string | undefined>();
+  const [longId, setLongId] = useState<string | undefined>();
+
+  const relatedGoals = useMemo(
+    () => goals.filter(g => !catId || !g.categoryId || g.categoryId === catId),
+    [goals, catId]
+  );
+
+  return (
+    <div className="card">
+      <div className="grid">
+        <input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Task title" />
+        <select value={catId} onChange={e=>{ setCatId(e.target.value); setSubId(undefined); }}>
+          {topCats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <select value={subId} onChange={e=>setSubId(e.target.value)}>
+          <option value={""}>— Subcategory (optional) —</option>
+          {subcats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <input type="number" value={minutes} onChange={e=>setMinutes(parseInt(e.target.value||"0"))} min={5} step={5}/>
+        <select value={priority} onChange={e=>setPriority(parseInt(e.target.value))}>
+          <option value={1}>P1</option><option value={2}>P2</option><option value={3}>P3</option>
+        </select>
+
+        <select value={goalId} onChange={e=>setGoalId(e.target.value || undefined)}>
+          <option value="">— Goal (optional) —</option>
+          {relatedGoals.map((g: Goal) => <option key={g.id} value={g.id}>{g.title}</option>)}
+        </select>
+
+        <select value={longId} onChange={e=>setLongId(e.target.value || undefined)}>
+          <option value="">— Long-Term Goal (optional) —</option>
+          {longTermGoals.map((g: LongTermGoal) => <option key={g.id} value={g.id}>{g.title}</option>)}
+        </select>
+
+        <button onClick={() => {
+          if (!title) return;
+          quickAdd({
+            title,
+            categoryId: catId || null,
+            subcategoryId: subId || null,
+            estMinutes: minutes,
+            priority: priority as 1|2|3,
+            goalId: goalId || null,
+            longTermGoalId: longId || null
+          });
+          setTitle("");
+        }}>Add to Today</button>
+      </div>
+    </div>
+  );
+}
+EOF
+
+cat > src/components/CategoryManager.tsx << "EOF"
+import { useMemo, useState } from "react";
+import { useStore } from "../lib/store";
+
+export default function CategoryManager() {
+  const { categories, addCategory, renameCategory, deleteCategory, toggleProtected } = useStore();
+  const top = useMemo(() => categories.filter(c => !c.parentId), [categories]);
+
+  const [name, setName] = useState("");
+  const [color, setColor] = useState("#1f6feb");
+  const [parent, setParent] = useState<string>("");
+
+  return (
+    <div className="card">
+      <h3>Categories</h3>
+      <div className="row">
+        <input value={name} onChange={e=>setName(e.target.value)} placeholder="New category / subcategory" />
+        <select value={parent} onChange={e=>setParent(e.target.value)}>
+          <option value="">Top-level</option>
+          {top.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <input type="color" value={color} onChange={e=>setColor(e.target.value)} />
+        <button onClick={() => { if (!name) return; addCategory(name, color, parent || null, false); setName(""); }}>Add</button>
+      </div>
+
+      <ul className="tree">
+        {top.map(c => (
+          <li key={c.id}>
+            <CatRow cId={c.id} />
+            <ul>
+              {categories.filter(x => x.parentId === c.id).map(sc => (
+                <li key={sc.id}><CatRow cId={sc.id} isSub /></li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  function CatRow({ cId, isSub=false }: { cId: string; isSub?: boolean; }) {
+    const c = categories.find(x => x.id === cId)!;
+    const [edit, setEdit] = useState(c.name);
+
+    return (
+      <div className="row" style={{ alignItems:"center" }}>
+        <div className="dot" style={{ background: c.color || "#444" }} />
+        <input value={edit} onChange={e=>setEdit(e.target.value)} />
+        <button onClick={()=>renameCategory(c.id, edit)}>Rename</button>
+        {!isSub && <label style={{ display:"flex", gap:6, alignItems:"center" }}>
+          <input type="checkbox" checked={!!c.protected} onChange={e=>toggleProtected(c.id, e.target.checked)} />
+          Protect
+        </label>}
+        <button onClick={()=>deleteCategory(c.id)}>Delete</button>
+      </div>
+    );
+  }
+}
+EOF
+
+cat > src/components/GoalsBoard.tsx << "EOF"
+import { useMemo, useState } from "react";
+import { useStore } from "../lib/store";
+import type { Goal, LongTermGoal } from "../lib/models";
+
+export default function GoalsBoard() {
+  const { categories, goals, longTermGoals, addGoal, completeGoal, addLongTermGoal, completeLongTermGoal } = useStore();
+  const topCats = useMemo(() => categories.filter(c => !c.parentId), [categories]);
+
+  const [gTitle, setGTitle] = useState("");
+  const [gCat, setGCat] = useState<string>("");
+
+  const [ltTitle, setLtTitle] = useState("");
+  const [ltHorizon, setLtHorizon] = useState<"3m"|"6m"|"12m"|"24m"|"36m"|"custom">("12m");
+
+  return (
+    <div className="card">
+      <h3>Goals</h3>
+      <div className="row">
+        <input value={gTitle} onChange={e=>setGTitle(e.target.value)} placeholder="New goal (short-term)" />
+        <select value={gCat} onChange={e=>setGCat(e.target.value)}>
+          <option value="">No category</option>
+          {topCats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <button onClick={()=>{ if(!gTitle) return; addGoal(gTitle, gCat || null); setGTitle(""); }}>Add Goal</button>
+      </div>
+
+      <ul>
+        {goals.map((g: Goal) => (
+          <li key={g.id} className="row">
+            <label style={{ display:"flex", gap:8, alignItems:"center" }}>
+              <input type="checkbox" checked={!!g.done} onChange={e=>completeGoal(g.id, e.target.checked)} />
+              <span>{g.title}</span>
+            </label>
+            <small style={{ opacity:.7 }}>
+              {g.categoryId ? topCats.find(c=>c.id===g.categoryId)?.name : "•"}
+            </small>
+          </li>
+        ))}
+      </ul>
+
+      <h3 style={{ marginTop:16 }}>Long-Term Goals</h3>
+      <div className="row">
+        <input value={ltTitle} onChange={e=>setLtTitle(e.target.value)} placeholder="New long-term goal" />
+        <select value={ltHorizon} onChange={e=>setLtHorizon(e.target.value as any)}>
+          <option value="3m">3m</option><option value="6m">6m</option>
+          <option value="12m">12m</option><option value="24m">24m</option><option value="36m">36m</option><option value="custom">custom</option>
+        </select>
+        <button onClick={()=>{ if(!ltTitle) return; addLongTermGoal(ltTitle, ltHorizon); setLtTitle(""); }}>Add LT Goal</button>
+      </div>
+
+      <ul>
+        {longTermGoals.map((g: LongTermGoal) => (
+          <li key={g.id} className="row">
+            <label style={{ display:"flex", gap:8, alignItems:"center" }}>
+              <input type="checkbox" checked={!!g.done} onChange={e=>completeLongTermGoal(g.id, e.target.checked)} />
+              <span>{g.title} <small style={{ opacity:.7 }}>({g.horizon})</small></span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+EOF
+
+cat > src/components/FocusMode.tsx << "EOF"
+import { useEffect, useMemo, useState } from "react";
+import { useStore } from "../lib/store";
+
+export default function FocusMode() {
+  const sessionId = useStore(s => s.focusSessionId);
+  const sessions = useStore(s => s.sessions);
+  const startFocus = useStore(s => s.startFocus);
+  const completeFocus = useStore(s => s.completeFocus);
+  const extend = useStore(s => s.extendSession);
+
+  const s = useMemo(() =>
+    sessions.find(x => x.id === sessionId) ?? sessions.find(x => x.status === "planned"),
+  [sessions, sessionId]);
+
+  const [left, setLeft] = useState<number>(() => s ? s.plannedMinutes * 60 : 0);
+
+  useEffect(() => {
+    if (!s) return;
+    setLeft(s.plannedMinutes * 60);
+    startFocus(s.id);
+    const iv = setInterval(() => setLeft(prev => Math.max(0, prev - 1)), 1000);
+    return () => clearInterval(iv);
+  }, [s]);
+
+  if (!s) return null;
+  const minutesElapsed = Math.round((s.plannedMinutes * 60 - left) / 60);
+
+  return (
+    <div className="focus">
+      <h2>{s.title}</h2>
+      <div className="timer">{Math.floor(left/60).toString().padStart(2,"0")}:{(left%60).toString().padStart(2,"0")}</div>
+      <p className="one-job">One job now.</p>
+      <div className="actions">
+        <button onClick={() => extend(s.id, 10)}>+10m</button>
+        <button onClick={() => completeFocus(s.id, minutesElapsed)}>Done</button>
+      </div>
+    </div>
+  );
+}
+EOF
+
+# 11) app shell + styles
+cat > src/App.tsx << "EOF"
+import Calendar from "./components/Calendar";
+import QuickAdd from "./components/QuickAdd";
+import FocusMode from "./components/FocusMode";
+import CategoryManager from "./components/CategoryManager";
+import GoalsBoard from "./components/GoalsBoard";
+import { useStore } from "./lib/store";
+
+export default function App() {
+  const startFocus = useStore(s => s.startFocus);
+  const sessions = useStore(s => s.sessions);
+
+  return (
+    <div className="app">
+      <header>
+        <h1>ADHD Planner</h1>
+        <div className="row">
+          <button onClick={() => {
+            const next = sessions.find(s => s.status === "planned");
+            if (next) startFocus(next.id);
+          }}>Start Next</button>
+        </div>
+      </header>
+
+      <div className="grid2">
+        <div>
+          <QuickAdd />
+          <Calendar />
+        </div>
+        <div>
+          <CategoryManager />
+          <GoalsBoard />
+        </div>
+      </div>
+
+      <FocusMode />
+    </div>
+  );
+}
+EOF
+
+cat > src/main.tsx << "EOF"
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import "./index.css";
+
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode><App /></React.StrictMode>
+);
+EOF
+
+cat > src/index.css << "EOF"
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin:0; background:#0b0b0b; color:#e9eef0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+.app { max-width: 1200px; margin: 0 auto; padding: 16px; }
+header { display:flex; align-items:center; justify-content:space-between; padding:8px 0; }
+h1 { font-size: 22px; margin:0; }
+h3 { margin: 8px 0; }
+
+button { background:#202225; color:#e9eef0; border:1px solid #2b2d31; padding:8px 12px; border-radius:10px; cursor:pointer; }
+button:hover { background:#2b2d31; }
+.card { background:#111317; border:1px solid #1c1f24; border-radius:14px; padding:12px; margin:8px 0; }
+.row { display:flex; gap:8px; align-items:center; }
+.grid { display:grid; grid-template-columns: 1fr 180px 220px 100px 80px 220px 220px 140px; gap:8px; }
+.grid2 { display:grid; grid-template-columns: 1.3fr .7fr; gap:12px; }
+
+input, select { background:#0e1116; border:1px solid #1f232a; color:#e9eef0; padding:8px; border-radius:10px; width:100%; }
+.dot { width:12px; height:12px; border-radius:50%; }
+.tree { list-style:none; padding-left:12px; }
+.tree > li { margin:6px 0; }
+
+.focus { position:fixed; right:16px; bottom:16px; background:#111; border:1px solid #1d1d1d; border-radius:16px; padding:16px; width:300px; }
+.focus .timer { font-size:48px; line-height:1; margin:6px 0 10px; }
+.focus .one-job { opacity:0.8; }
+
+.dark-calendar .rbc-calendar { background:#0f1115; color:#e9eef0; border-radius:12px; }
+.dark-calendar .rbc-time-slot { border-color:#1e232b; }
+.dark-calendar .rbc-event { border:none; }
+EOF
+
+# 12) ensure the dev server runs on the Run button by creating a .replit file
+cd ..
+cat > .replit << "EOF"
+run = "cd app && npm run dev"
+EOF
+
+echo "✅ Setup complete. Click the green Run button at the top."
+'
