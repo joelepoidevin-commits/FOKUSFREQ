@@ -81,6 +81,7 @@ export default function Calendar() {
         <DragAndDropCalendar
           localizer={localizer}
           events={events}
+          toolbar={false}
           view={
             currentView === "day" ? Views.DAY :
             currentView === "week" ? Views.WEEK :
