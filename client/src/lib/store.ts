@@ -623,24 +623,24 @@ export const useStore = create<State & Actions>((set, get) => ({
     const item = state.queue.find((q) => q.id === queueItemId);
     if (!item) return;
 
+    // Try to find the associated task, but it may not exist for orphaned queue items
     const task = state.tasks.find((t) => t.id === item.taskId);
-    if (!task) return;
 
     const end = dayjs(start).add(item.minutes, "minute");
     const session: Session = {
       id: uuid(),
-      taskId: task.id,
-      title: task.title,
-      categoryId: task.categoryId,
-      subcategoryId: task.subcategoryId,
-      priority: task.priority,
+      taskId: item.taskId,
+      title: task?.title || `Task ${item.taskId.substring(0, 8)}...`,
+      categoryId: task?.categoryId || null,
+      subcategoryId: task?.subcategoryId || null,
+      priority: task?.priority || 2,
       start: start.toISOString(),
       end: end.toISOString(),
       plannedMinutes: item.minutes,
       status: "planned",
       soft: true,
       splittable: true,
-      energy: task.energy,
+      energy: task?.energy || "med",
     };
 
     set((s) => {
