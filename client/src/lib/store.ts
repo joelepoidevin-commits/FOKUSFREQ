@@ -13,7 +13,7 @@ type State = {
   templates: TaskTemplate[];
   focusSessionId?: string | null;
   seeded?: boolean;
-  currentView: "day" | "week" | "month";
+  currentView: "day" | "week" | "month" | "agenda";
   selectedDate: Date;
   showQuickAdd: boolean;
   showQueue: boolean;
@@ -82,7 +82,7 @@ type Actions = {
   generateRecurringTasks: (templateId: string, startDate: Date, endDate: Date) => void;
 
   // UI State
-  setCurrentView: (view: "day" | "week" | "month") => void;
+  setCurrentView: (view: "day" | "week" | "month" | "agenda") => void;
   setSelectedDate: (date: Date) => void;
   toggleQuickAdd: () => void;
   toggleQueue: () => void;

@@ -86,6 +86,14 @@ export default function CalendarPage() {
                 >
                   Month
                 </Button>
+                <Button
+                  variant={currentView === "agenda" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setCurrentView("agenda")}
+                  data-testid="button-view-agenda"
+                >
+                  Agenda
+                </Button>
               </div>
 
               {/* Date Navigation */}

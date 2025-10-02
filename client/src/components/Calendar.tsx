@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Calendar as RBC, Views, Event } from "react-big-calendar";
+import withDragAndDrop from "react-big-calendar/lib/addons/dragAndDrop";
 import "react-big-calendar/lib/css/react-big-calendar.css";
+import "react-big-calendar/lib/addons/dragAndDrop/styles.css";
 import { localizer } from "@/lib/calendar";
 import { useStore } from "@/lib/store";
 import { SessionDetailsDialog } from "./SessionDetailsDialog";
@@ -10,6 +12,8 @@ import dayjs from "dayjs";
 interface CalendarEvent extends Event {
   resource: Session & { color: string; isBlocked?: boolean };
 }
+
+const DragAndDropCalendar = withDragAndDrop<CalendarEvent>(RBC);
 
 export default function Calendar() {
   const { sessions, categories, currentView, selectedDate, moveSession, isTaskBlocked } = useStore();
@@ -52,12 +56,16 @@ export default function Calendar() {
     setSelectedSessionId(event.resource.id);
   };
 
-  const handleEventDrop = ({ event, start, end }: { event: CalendarEvent; start: Date; end: Date }) => {
-    moveSession(event.resource.id, start, end);
+  const handleEventDrop = ({ event, start, end }: { event: CalendarEvent; start: Date | string; end: Date | string }) => {
+    const startDate = start instanceof Date ? start : new Date(start);
+    const endDate = end instanceof Date ? end : new Date(end);
+    moveSession(event.resource.id, startDate, endDate);
   };
 
-  const handleEventResize = ({ event, start, end }: { event: CalendarEvent; start: Date; end: Date }) => {
-    moveSession(event.resource.id, start, end);
+  const handleEventResize = ({ event, start, end }: { event: CalendarEvent; start: Date | string; end: Date | string }) => {
+    const startDate = start instanceof Date ? start : new Date(start);
+    const endDate = end instanceof Date ? end : new Date(end);
+    moveSession(event.resource.id, startDate, endDate);
   };
 
   const formats = {
@@ -70,10 +78,15 @@ export default function Calendar() {
   return (
     <>
       <div className="h-full">
-        <RBC
+        <DragAndDropCalendar
           localizer={localizer}
           events={events}
-          view={currentView === "day" ? Views.DAY : currentView === "week" ? Views.WEEK : Views.MONTH}
+          view={
+            currentView === "day" ? Views.DAY :
+            currentView === "week" ? Views.WEEK :
+            currentView === "agenda" ? Views.AGENDA :
+            Views.MONTH
+          }
           date={selectedDate}
           onView={() => {}} // Controlled by our state
           onNavigate={() => {}} // Controlled by our state
