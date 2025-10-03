@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CelebrationLayer } from "@/components/CelebrationLayer";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import Home from "@/pages/Home";
 import CalendarPage from "@/pages/CalendarPage";
 import Analytics from "@/pages/Analytics";
@@ -31,11 +32,13 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <CelebrationLayer />
-        <Router />
-      </TooltipProvider>
+      <ThemeProvider>
+        <TooltipProvider>
+          <Toaster />
+          <CelebrationLayer />
+          <Router />
+        </TooltipProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }
