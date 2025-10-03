@@ -51,7 +51,7 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="w-72 bg-card border-r border-border flex flex-col">
+    <aside className="hidden md:flex w-72 bg-card border-r border-border flex-col">
       {/* Logo & Header */}
       <div className="p-6 border-b border-border">
         <div className="flex items-center gap-3">
