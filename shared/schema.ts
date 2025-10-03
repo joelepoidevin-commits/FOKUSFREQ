@@ -198,6 +198,7 @@ export interface CelebrationEvent {
 
 export interface UserProfile {
   themePreset: ThemePreset;
+  darkMode: boolean;
   customColors?: {
     primary?: string;
     secondary?: string;
@@ -210,10 +211,16 @@ export interface UserProfile {
   notificationsEnabled: boolean;
   notificationTiming: number;
   mobileOptimized: boolean;
+  profilePictureUrl?: string | null;
+  calendarIntegrations?: {
+    googleCalendar?: boolean;
+    outlookCalendar?: boolean;
+  };
 }
 
 export const insertUserProfileSchema = z.object({
   themePreset: z.enum(["default", "ocean", "forest", "sunset", "lavender", "custom"]),
+  darkMode: z.boolean(),
   customColors: z.object({
     primary: z.string().optional(),
     secondary: z.string().optional(),
@@ -226,6 +233,11 @@ export const insertUserProfileSchema = z.object({
   notificationsEnabled: z.boolean(),
   notificationTiming: z.number().min(0),
   mobileOptimized: z.boolean(),
+  profilePictureUrl: z.string().nullable().optional(),
+  calendarIntegrations: z.object({
+    googleCalendar: z.boolean().optional(),
+    outlookCalendar: z.boolean().optional(),
+  }).optional(),
 });
 
 export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;

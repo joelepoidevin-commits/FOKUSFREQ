@@ -1,19 +1,27 @@
+import { useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Palette, Layout, Bell } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Palette, Layout, Bell, Calendar as CalendarIcon, User, Upload, Moon, Sun } from "lucide-react";
 import { useStore } from "@/lib/store";
 import type { ThemePreset, LayoutDensity, DefaultView } from "@shared/schema";
 
 export default function Profile() {
   const profile = useStore((s) => s.profile);
   const updateProfile = useStore((s) => s.updateProfile);
+  const [uploading, setUploading] = useState(false);
 
   const handleThemeChange = (preset: ThemePreset) => {
     updateProfile({ themePreset: preset });
+  };
+
+  const handleDarkModeToggle = (enabled: boolean) => {
+    updateProfile({ darkMode: enabled });
   };
 
   const handleDensityChange = (density: LayoutDensity) => {
@@ -32,6 +40,28 @@ export default function Profile() {
     updateProfile({ notificationTiming: timing });
   };
 
+  const handleProfilePictureUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      updateProfile({ profilePictureUrl: reader.result as string });
+      setUploading(false);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCalendarToggle = (provider: 'googleCalendar' | 'outlookCalendar', enabled: boolean) => {
+    updateProfile({
+      calendarIntegrations: {
+        ...(profile.calendarIntegrations || {}),
+        [provider]: enabled,
+      },
+    });
+  };
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar />
@@ -45,8 +75,55 @@ export default function Profile() {
             </p>
           </div>
 
+          <Card>
+            <CardHeader>
+              <CardTitle>Profile Picture</CardTitle>
+              <CardDescription>Upload a profile picture to personalize your account</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-6">
+                <Avatar className="h-24 w-24">
+                  <AvatarImage src={profile.profilePictureUrl || undefined} alt="Profile" />
+                  <AvatarFallback className="bg-primary/10">
+                    <User className="h-12 w-12 text-primary" />
+                  </AvatarFallback>
+                </Avatar>
+                <div className="space-y-2">
+                  <input
+                    type="file"
+                    id="profile-picture-upload"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleProfilePictureUpload}
+                    data-testid="input-profile-picture"
+                  />
+                  <Button
+                    onClick={() => document.getElementById('profile-picture-upload')?.click()}
+                    disabled={uploading}
+                    data-testid="button-upload-picture"
+                  >
+                    <Upload className="mr-2 h-4 w-4" />
+                    {uploading ? "Uploading..." : "Upload Picture"}
+                  </Button>
+                  {profile.profilePictureUrl && (
+                    <Button
+                      variant="outline"
+                      onClick={() => updateProfile({ profilePictureUrl: null })}
+                      data-testid="button-remove-picture"
+                    >
+                      Remove Picture
+                    </Button>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    JPG, PNG or GIF. Max size 5MB.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           <Tabs defaultValue="theme" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="theme" data-testid="tab-theme">
                 <Palette className="w-4 h-4 mr-2" />
                 <span className="hidden sm:inline">Theme</span>
@@ -59,19 +136,40 @@ export default function Profile() {
                 <Bell className="w-4 h-4 mr-2" />
                 <span className="hidden sm:inline">Notifications</span>
               </TabsTrigger>
+              <TabsTrigger value="integrations" data-testid="tab-integrations">
+                <CalendarIcon className="w-4 h-4 mr-2" />
+                <span className="hidden sm:inline">Integrations</span>
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="theme" className="space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle>Color Theme</CardTitle>
+                  <CardTitle>Appearance</CardTitle>
                   <CardDescription>
-                    Choose a color theme that suits your style
+                    Customize how ADHD ME looks
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="flex items-center gap-2">
+                        {profile.darkMode ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+                        Dark Mode
+                      </Label>
+                      <p className="text-sm text-muted-foreground">
+                        Switch between light and dark theme
+                      </p>
+                    </div>
+                    <Switch
+                      checked={profile.darkMode}
+                      onCheckedChange={handleDarkModeToggle}
+                      data-testid="switch-dark-mode"
+                    />
+                  </div>
+
                   <div className="space-y-2">
-                    <Label>Theme Preset</Label>
+                    <Label>Color Theme</Label>
                     <Select value={profile.themePreset} onValueChange={handleThemeChange}>
                       <SelectTrigger data-testid="select-theme-preset">
                         <SelectValue />
@@ -198,6 +296,82 @@ export default function Profile() {
                           <SelectItem value="30">30 minutes before</SelectItem>
                         </SelectContent>
                       </Select>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="integrations" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Calendar Integrations</CardTitle>
+                  <CardDescription>
+                    Connect your external calendars to sync events
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="flex items-center gap-2">
+                        <CalendarIcon className="h-4 w-4" />
+                        Google Calendar
+                      </Label>
+                      <p className="text-sm text-muted-foreground">
+                        Sync tasks and events with Google Calendar
+                      </p>
+                    </div>
+                    <Switch
+                      checked={profile.calendarIntegrations?.googleCalendar || false}
+                      onCheckedChange={(enabled) => handleCalendarToggle('googleCalendar', enabled)}
+                      data-testid="switch-google-calendar"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="flex items-center gap-2">
+                        <CalendarIcon className="h-4 w-4" />
+                        Outlook Calendar
+                      </Label>
+                      <p className="text-sm text-muted-foreground">
+                        Sync tasks and events with Outlook Calendar
+                      </p>
+                    </div>
+                    <Switch
+                      checked={profile.calendarIntegrations?.outlookCalendar || false}
+                      onCheckedChange={(enabled) => handleCalendarToggle('outlookCalendar', enabled)}
+                      data-testid="switch-outlook-calendar"
+                    />
+                  </div>
+
+                  {(profile.calendarIntegrations?.googleCalendar || profile.calendarIntegrations?.outlookCalendar) && (
+                    <div className="p-4 bg-muted/50 rounded-lg">
+                      <p className="text-sm text-muted-foreground">
+                        <strong>Note:</strong> Calendar integration setup will be completed after clicking the buttons below.
+                      </p>
+                      <div className="mt-4 space-y-2">
+                        {profile.calendarIntegrations?.googleCalendar && (
+                          <Button 
+                            variant="outline" 
+                            className="w-full"
+                            data-testid="button-setup-google-calendar"
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            Complete Google Calendar Setup
+                          </Button>
+                        )}
+                        {profile.calendarIntegrations?.outlookCalendar && (
+                          <Button 
+                            variant="outline" 
+                            className="w-full"
+                            data-testid="button-setup-outlook-calendar"
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            Complete Outlook Calendar Setup
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   )}
                 </CardContent>

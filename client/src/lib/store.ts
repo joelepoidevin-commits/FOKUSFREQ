@@ -127,11 +127,17 @@ const createDefaultGamification = (): GamificationProfile => ({
 
 const createDefaultProfile = (): UserProfile => ({
   themePreset: "default",
+  darkMode: false,
   layoutDensity: "comfortable",
   defaultView: "home",
   notificationsEnabled: true,
   notificationTiming: 5,
   mobileOptimized: true,
+  profilePictureUrl: null,
+  calendarIntegrations: {
+    googleCalendar: false,
+    outlookCalendar: false,
+  },
 });
 
 const fallback = (): State => ({
