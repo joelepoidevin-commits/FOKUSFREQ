@@ -149,7 +149,7 @@ export default function CalendarPage() {
         </header>
 
         {/* Calendar View */}
-        <div className="flex-1 overflow-hidden p-6 bg-background">
+        <div className="flex-1 overflow-hidden p-6 pb-24 md:pb-6 bg-background">
           <div className="bg-card rounded-xl shadow-sm border border-border h-full">
             <Calendar />
           </div>

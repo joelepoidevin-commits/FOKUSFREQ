@@ -169,7 +169,7 @@ export default function Home() {
         </header>
 
         {/* Main Dashboard Content */}
-        <div className="flex-1 overflow-y-auto p-6 bg-background">
+        <div className="flex-1 overflow-y-auto p-6 pb-24 md:pb-6 bg-background">
           <div className="max-w-7xl mx-auto space-y-6">
             {/* Gamification HUD */}
             <GamificationHUD />
