@@ -29,6 +29,7 @@ export interface LongTermGoal {
   id: string;
   title: string;
   vision?: string;
+  categoryId?: string | null;
   horizon?: "3m" | "6m" | "12m" | "24m" | "36m" | "custom";
   targetDate?: string | null;
   done?: boolean;

@@ -32,7 +32,7 @@ type Actions = {
   addGoal: (title: string, categoryId?: string | null, targetDate?: Date | null, estimatedTime?: number, estimatedTimeUnit?: TimeUnit) => string;
   completeGoal: (id: string, done: boolean) => void;
   updateGoalProgress: (id: string, progress: number) => void;
-  addLongTermGoal: (title: string, horizon?: LongTermGoal["horizon"], targetDate?: Date | null) => string;
+  addLongTermGoal: (title: string, horizon?: LongTermGoal["horizon"], targetDate?: Date | null, categoryId?: string | null) => string;
   completeLongTermGoal: (id: string, done: boolean) => void;
 
   // Tasks & Sessions
@@ -471,12 +471,13 @@ export const useStore = create<State & Actions>((set, get) => ({
       return next;
     }),
 
-  addLongTermGoal: (title, horizon = "12m", targetDate = null) => {
+  addLongTermGoal: (title, horizon = "12m", targetDate = null, categoryId = null) => {
     const id = uuid();
     set((s) => {
       const g: LongTermGoal = {
         id,
         title,
+        categoryId,
         horizon,
         targetDate: targetDate ? targetDate.toISOString() : null,
         done: false,

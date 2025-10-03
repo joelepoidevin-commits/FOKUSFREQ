@@ -22,15 +22,17 @@ export default function CategoryDetail() {
   const [, params] = useRoute("/categories/:id");
   const categoryId = params?.id;
   
-  const { categories, tasks, goals, sessions, quickAdd, addGoal } = useStore();
+  const { categories, tasks, goals, longTermGoals, sessions, quickAdd, addGoal, addLongTermGoal } = useStore();
   
   const [showAddTask, setShowAddTask] = useState(false);
   const [showAddGoal, setShowAddGoal] = useState(false);
+  const [showAddLongTermGoal, setShowAddLongTermGoal] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskEstTime, setNewTaskEstTime] = useState("");
   const [newTaskTimeUnit, setNewTaskTimeUnit] = useState<TimeUnit>("hours");
   const [newTaskPriority, setNewTaskPriority] = useState<Priority>(2);
   const [newGoalTitle, setNewGoalTitle] = useState("");
+  const [newLongTermGoalTitle, setNewLongTermGoalTitle] = useState("");
   
   const category = categories.find((c: Category) => c.id === categoryId);
   const categoryTasks = tasks.filter((t: Task) => t.categoryId === categoryId);
@@ -43,6 +45,12 @@ export default function CategoryDetail() {
   const taskLinkedGoalIds = new Set(categoryTasks.filter((t: Task) => t.goalId).map((t: Task) => t.goalId));
   const relatedGoals = goals.filter((g: Goal) => 
     taskLinkedGoalIds.has(g.id) || g.categoryId === categoryId
+  );
+  
+  // Get long-term goals linked to this category
+  const taskLinkedLongTermGoalIds = new Set(categoryTasks.filter((t: Task) => t.longTermGoalId).map((t: Task) => t.longTermGoalId));
+  const relatedLongTermGoals = longTermGoals.filter((ltg) => 
+    taskLinkedLongTermGoalIds.has(ltg.id) || ltg.categoryId === categoryId
   );
   
   const completedSessions = categorySessions.filter((s: Session) => s.status === "done");
@@ -315,7 +323,7 @@ export default function CategoryDetail() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-semibold flex items-center gap-2">
                   <Target className="w-5 h-5 text-primary" />
-                  Related Goals
+                  Short-Term Goals
                 </h2>
                 <Button
                   onClick={() => setShowAddGoal(!showAddGoal)}
@@ -398,6 +406,109 @@ export default function CategoryDetail() {
                           </div>
                         </Card>
                       </Link>
+                    );
+                  })
+                )}
+              </div>
+              
+              <div className="flex items-center justify-between mb-4 mt-8">
+                <h2 className="text-xl font-semibold flex items-center gap-2">
+                  <Target className="w-5 h-5 text-primary" />
+                  Long-Term Goals
+                </h2>
+                <Button
+                  onClick={() => setShowAddLongTermGoal(!showAddLongTermGoal)}
+                  size="sm"
+                  data-testid="button-add-longterm-goal-category"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Long-Term Goal
+                </Button>
+              </div>
+              
+              {showAddLongTermGoal && (
+                <Card className="p-4 mb-4" data-testid="card-add-longterm-goal-category">
+                  <h3 className="font-semibold mb-3">New Long-Term Goal</h3>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-sm font-medium mb-1 block">Title</label>
+                      <Input
+                        value={newLongTermGoalTitle}
+                        onChange={(e) => setNewLongTermGoalTitle(e.target.value)}
+                        placeholder="Long-term goal title"
+                        data-testid="input-category-longterm-goal-title"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => {
+                          if (newLongTermGoalTitle.trim() && categoryId) {
+                            addLongTermGoal(newLongTermGoalTitle.trim(), "12m", null, categoryId);
+                            setNewLongTermGoalTitle("");
+                            setShowAddLongTermGoal(false);
+                          }
+                        }}
+                        data-testid="button-save-category-longterm-goal"
+                      >
+                        Add Long-Term Goal
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowAddLongTermGoal(false);
+                          setNewLongTermGoalTitle("");
+                        }}
+                        data-testid="button-cancel-category-longterm-goal"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              )}
+              
+              <div className="space-y-3">
+                {relatedLongTermGoals.length === 0 ? (
+                  <Card className="p-6 text-center text-muted-foreground">
+                    <Target className="w-10 h-10 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No long-term goals for this category</p>
+                  </Card>
+                ) : (
+                  relatedLongTermGoals.map((ltGoal) => {
+                    const ltGoalTasks = categoryTasks.filter((t: Task) => t.longTermGoalId === ltGoal.id);
+                    
+                    return (
+                      <Card 
+                        key={ltGoal.id}
+                        className="p-4" 
+                        data-testid={`longterm-goal-card-${ltGoal.id}`}
+                      >
+                        <div className="flex items-start justify-between mb-2">
+                          <h3 className="font-semibold text-foreground">{ltGoal.title}</h3>
+                          <Badge variant="outline">
+                            {ltGoal.horizon === "3m" ? "3 months" :
+                             ltGoal.horizon === "6m" ? "6 months" :
+                             ltGoal.horizon === "12m" ? "1 year" :
+                             ltGoal.horizon === "24m" ? "2 years" :
+                             ltGoal.horizon === "36m" ? "3 years" : "Custom"}
+                          </Badge>
+                        </div>
+                        {ltGoal.vision && (
+                          <p className="text-sm text-muted-foreground mb-2">{ltGoal.vision}</p>
+                        )}
+                        <div className="space-y-2">
+                          <div>
+                            <div className="flex items-center justify-between text-xs mb-1">
+                              <span className="text-muted-foreground">Progress</span>
+                              <span className="font-medium">{ltGoal.progress || 0}%</span>
+                            </div>
+                            <Progress value={ltGoal.progress || 0} className="h-1.5" />
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {ltGoalTasks.length} task(s) in this category
+                          </p>
+                        </div>
+                      </Card>
                     );
                   })
                 )}
