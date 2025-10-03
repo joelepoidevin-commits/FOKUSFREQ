@@ -154,3 +154,40 @@ export const insertTaskSchema = z.object({
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
 export type InsertGoal = z.infer<typeof insertGoalSchema>;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
+
+export type CelebrationType = "task" | "goal" | "longTermGoal" | "achievement" | "levelUp" | "streak";
+export type CelebrationSize = "small" | "medium" | "large";
+
+export interface Achievement {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  unlockedAt?: string | null;
+  xpReward: number;
+  category?: "completion" | "organization" | "streak" | "mastery";
+}
+
+export interface GamificationProfile {
+  totalXP: number;
+  level: number;
+  currentLevelXP: number;
+  nextLevelXP: number;
+  tasksCompleted: number;
+  goalsCompleted: number;
+  longTermGoalsCompleted: number;
+  currentStreak: number;
+  longestStreak: number;
+  lastActiveDate: string | null;
+  achievements: Achievement[];
+}
+
+export interface CelebrationEvent {
+  id: string;
+  type: CelebrationType;
+  size: CelebrationSize;
+  message: string;
+  xpGained?: number;
+  achievementId?: string | null;
+  timestamp: string;
+}
