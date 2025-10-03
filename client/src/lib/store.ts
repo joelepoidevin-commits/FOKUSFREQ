@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { v4 as uuid } from "uuid";
 import dayjs from "dayjs";
-import type { Task, Session, QueueItem, Category, Goal, LongTermGoal, Priority, EnergyBand, TaskTemplate, RecurrenceRule, TimeUnit } from "@shared/schema";
+import type { Task, Session, QueueItem, Category, Goal, LongTermGoal, Priority, EnergyBand, TaskTemplate, RecurrenceRule, TimeUnit, GamificationProfile, CelebrationEvent, Achievement } from "@shared/schema";
 
 type State = {
   categories: Category[];
@@ -19,6 +19,8 @@ type State = {
   showQueue: boolean;
   showFocusMode: boolean;
   showTemplates: boolean;
+  gamification: GamificationProfile;
+  celebrationQueue: CelebrationEvent[];
 };
 
 type Actions = {
@@ -91,9 +93,32 @@ type Actions = {
   toggleTemplates: () => void;
   closeFocusMode: () => void;
   navigateDate: (direction: "prev" | "next" | "today") => void;
+
+  // Gamification
+  gainXP: (amount: number, reason: string) => void;
+  checkAndLevelUp: () => void;
+  updateStreak: () => void;
+  unlockAchievement: (achievementId: string) => void;
+  scheduleCelebration: (event: Omit<CelebrationEvent, "id" | "timestamp">) => void;
+  consumeCelebration: (id: string) => void;
+  clearCelebrations: () => void;
 };
 
 const STORAGE_KEY = "adhd-me-app";
+
+const createDefaultGamification = (): GamificationProfile => ({
+  totalXP: 0,
+  level: 1,
+  currentLevelXP: 0,
+  nextLevelXP: 100,
+  tasksCompleted: 0,
+  goalsCompleted: 0,
+  longTermGoalsCompleted: 0,
+  currentStreak: 0,
+  longestStreak: 0,
+  lastActiveDate: null,
+  achievements: [],
+});
 
 const fallback = (): State => ({
   categories: [],
@@ -111,6 +136,8 @@ const fallback = (): State => ({
   showQueue: false,
   showFocusMode: false,
   showTemplates: false,
+  gamification: createDefaultGamification(),
+  celebrationQueue: [],
 });
 
 const load = (): State => {
@@ -126,6 +153,8 @@ const load = (): State => {
         showFocusMode: false,
         showTemplates: false,
         templates: parsed.templates || [],
+        gamification: parsed.gamification || createDefaultGamification(),
+        celebrationQueue: parsed.celebrationQueue || [],
       };
     }
     return fallback();
@@ -997,5 +1026,181 @@ export const useStore = create<State & Actions>((set, get) => ({
         newDate = dayjs();
       }
       return { ...s, selectedDate: newDate.toDate() };
+    }),
+
+  // Gamification Actions
+  gainXP: (amount, reason) =>
+    set((s) => {
+      const totalXP = s.gamification.totalXP + amount;
+      const currentLevelXP = s.gamification.currentLevelXP + amount;
+      
+      const next = {
+        ...s,
+        gamification: {
+          ...s.gamification,
+          totalXP,
+          currentLevelXP,
+        },
+      };
+      save(next);
+      return next;
+    }),
+
+  checkAndLevelUp: () =>
+    set((s) => {
+      const { currentLevelXP, nextLevelXP, level } = s.gamification;
+      
+      if (currentLevelXP >= nextLevelXP) {
+        const newLevel = level + 1;
+        const remainingXP = currentLevelXP - nextLevelXP;
+        const newNextLevelXP = Math.floor(nextLevelXP * 1.5);
+        
+        const celebrationEvent: CelebrationEvent = {
+          id: uuid(),
+          type: "levelUp",
+          size: "large",
+          message: `Level Up! You're now level ${newLevel}!`,
+          xpGained: 0,
+          timestamp: new Date().toISOString(),
+        };
+        
+        const next = {
+          ...s,
+          gamification: {
+            ...s.gamification,
+            level: newLevel,
+            currentLevelXP: remainingXP,
+            nextLevelXP: newNextLevelXP,
+          },
+          celebrationQueue: [...s.celebrationQueue, celebrationEvent],
+        };
+        save(next);
+        return next;
+      }
+      return s;
+    }),
+
+  updateStreak: () =>
+    set((s) => {
+      const today = dayjs().format("YYYY-MM-DD");
+      const lastActive = s.gamification.lastActiveDate
+        ? dayjs(s.gamification.lastActiveDate).format("YYYY-MM-DD")
+        : null;
+
+      let currentStreak = s.gamification.currentStreak;
+
+      if (lastActive === today) {
+        return s;
+      } else if (lastActive === dayjs().subtract(1, "day").format("YYYY-MM-DD")) {
+        currentStreak += 1;
+      } else {
+        currentStreak = 1;
+      }
+
+      const longestStreak = Math.max(s.gamification.longestStreak, currentStreak);
+
+      if (currentStreak > 1 && currentStreak % 7 === 0) {
+        const celebrationEvent: CelebrationEvent = {
+          id: uuid(),
+          type: "streak",
+          size: "medium",
+          message: `${currentStreak} Day Streak! You're on fire! 🔥`,
+          timestamp: new Date().toISOString(),
+        };
+        
+        const next = {
+          ...s,
+          gamification: {
+            ...s.gamification,
+            currentStreak,
+            longestStreak,
+            lastActiveDate: today,
+          },
+          celebrationQueue: [...s.celebrationQueue, celebrationEvent],
+        };
+        save(next);
+        return next;
+      }
+
+      const next = {
+        ...s,
+        gamification: {
+          ...s.gamification,
+          currentStreak,
+          longestStreak,
+          lastActiveDate: today,
+        },
+      };
+      save(next);
+      return next;
+    }),
+
+  unlockAchievement: (achievementId) =>
+    set((s) => {
+      const achievement = s.gamification.achievements.find((a) => a.id === achievementId);
+      if (!achievement || achievement.unlockedAt) return s;
+
+      const updatedAchievements = s.gamification.achievements.map((a) =>
+        a.id === achievementId ? { ...a, unlockedAt: new Date().toISOString() } : a
+      );
+
+      const celebrationEvent: CelebrationEvent = {
+        id: uuid(),
+        type: "achievement",
+        size: "medium",
+        message: `Achievement Unlocked: ${achievement.name}!`,
+        xpGained: achievement.xpReward,
+        achievementId,
+        timestamp: new Date().toISOString(),
+      };
+
+      const totalXP = s.gamification.totalXP + achievement.xpReward;
+      const currentLevelXP = s.gamification.currentLevelXP + achievement.xpReward;
+
+      const next = {
+        ...s,
+        gamification: {
+          ...s.gamification,
+          achievements: updatedAchievements,
+          totalXP,
+          currentLevelXP,
+        },
+        celebrationQueue: [...s.celebrationQueue, celebrationEvent],
+      };
+      save(next);
+      return next;
+    }),
+
+  scheduleCelebration: (event) =>
+    set((s) => {
+      const celebrationEvent: CelebrationEvent = {
+        ...event,
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+      };
+      
+      const next = {
+        ...s,
+        celebrationQueue: [...s.celebrationQueue, celebrationEvent],
+      };
+      save(next);
+      return next;
+    }),
+
+  consumeCelebration: (id) =>
+    set((s) => {
+      const next = {
+        ...s,
+        celebrationQueue: s.celebrationQueue.filter((c) => c.id !== id),
+      };
+      save(next);
+      return next;
+    }),
+
+  clearCelebrations: () =>
+    set((s) => {
+      const next = { ...s, celebrationQueue: [] };
+      save(next);
+      return next;
     }),
 }));
