@@ -17,13 +17,29 @@ interface CalendarEvent extends Event {
 const DragAndDropCalendar = withDragAndDrop<CalendarEvent>(RBC);
 
 export default function Calendar() {
-  const { sessions, categories, currentView, selectedDate, moveSession, isTaskBlocked } = useStore();
+  const { sessions, categories, currentView, selectedDate, moveSession, isTaskBlocked, calendarFilters } = useStore();
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [clickedDate, setClickedDate] = useState<Date>(new Date());
 
   const events: CalendarEvent[] = useMemo(() => {
-    return sessions.map((s) => {
+    // Filter sessions based on active filters
+    const filteredSessions = sessions.filter((s) => {
+      const isAppointment = s.notes?.startsWith("Event:") || s.notes?.startsWith("Appointment:");
+      const isGoal = !!(s.goalId || s.longTermGoalId) && !isAppointment;
+      const isTaskForGoal = !!(s.goalId || s.longTermGoalId);
+      const isPlainTask = !s.goalId && !s.longTermGoalId && !isAppointment;
+
+      // Check each filter
+      if (isAppointment && !calendarFilters.appointments) return false;
+      if (isGoal && !calendarFilters.goals) return false;
+      if (isTaskForGoal && !calendarFilters.tasksForGoals) return false;
+      if (isPlainTask && !calendarFilters.tasks) return false;
+
+      return true;
+    });
+
+    return filteredSessions.map((s) => {
       const cat = categories.find((c) => c.id === s.categoryId);
       const blocked = isTaskBlocked(s.taskId);
       return {
@@ -34,7 +50,7 @@ export default function Calendar() {
         resource: { ...s, color: cat?.color ?? "#1f6feb", isBlocked: blocked },
       };
     });
-  }, [sessions, categories, isTaskBlocked]);
+  }, [sessions, categories, isTaskBlocked, calendarFilters]);
 
   const eventPropGetter = (event: CalendarEvent) => {
     const isInProgress = event.resource.status === "in-progress";
