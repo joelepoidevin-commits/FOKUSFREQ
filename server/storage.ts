@@ -1,4 +1,4 @@
-// ADHD ME APP uses client-side storage only
+// FokusFreq APP uses client-side storage only
 // This file is kept minimal for the fullstack template structure
 
 export interface IStorage {

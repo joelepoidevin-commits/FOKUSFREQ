@@ -71,7 +71,7 @@ export default function Profile() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Profile & Settings</h1>
             <p className="text-muted-foreground mt-2">
-              Customize your ADHD ME experience
+              Customize your FokusFreq experience
             </p>
           </div>
 
@@ -147,7 +147,7 @@ export default function Profile() {
                 <CardHeader>
                   <CardTitle>Appearance</CardTitle>
                   <CardDescription>
-                    Customize how ADHD ME looks
+                    Customize how FokusFreq looks
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">

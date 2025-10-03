@@ -1,8 +1,8 @@
-# ADHD ME - Smart Time Management App
+# FokusFreq - Smart Time Management App
 
 ## Overview
 
-ADHD ME is a client-side task and time management application designed for individuals with ADHD. It offers intelligent scheduling, focus sessions, and category-aware time redistribution to enhance task management. Key features include a calendar interface, task queue, focus mode, recurring tasks, analytics, notifications, data export, and task dependencies. The application is built as a full-stack TypeScript project, operating entirely client-side with localStorage for data persistence, supported by a minimal backend serving the frontend.
+FokusFreq is a client-side task and time management application designed for individuals with ADHD. It offers intelligent scheduling, focus sessions, and category-aware time redistribution to enhance task management. Key features include a calendar interface, task queue, focus mode, recurring tasks, analytics, notifications, data export, and task dependencies. The application is built as a full-stack TypeScript project, operating entirely client-side with localStorage for data persistence, supported by a minimal backend serving the frontend.
 
 The project aims to provide comprehensive tools for task organization, time visualization, and productivity insights, with a focus on user-friendly design and robust functionality to support ADHD-specific needs.
 

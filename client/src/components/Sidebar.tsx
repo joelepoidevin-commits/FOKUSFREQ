@@ -7,6 +7,7 @@ import { Plus, Lock, Calendar, Target, Layers, Clock, Settings, Brain, BarChart3
 import { cn } from "@/lib/utils";
 import { Link, useLocation } from "wouter";
 import { SettingsDialog } from "@/components/SettingsDialog";
+import fokusFreqLogo from "@assets/file_00000000422c6230a0a0516b41c4847f (1)_1759492739868.png";
 
 export default function Sidebar() {
   const [location] = useLocation();
@@ -55,13 +56,11 @@ export default function Sidebar() {
       {/* Logo & Header */}
       <div className="p-6 border-b border-border">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-            <Brain className="text-primary-foreground text-xl" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-foreground">ADHD ME</h1>
-            <p className="text-xs text-muted-foreground">Smart Time Manager</p>
-          </div>
+          <img 
+            src={fokusFreqLogo} 
+            alt="FokusFreq" 
+            className="w-32 h-auto"
+          />
         </div>
       </div>
 
