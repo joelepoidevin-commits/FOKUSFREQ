@@ -50,7 +50,7 @@ Preferred communication style: Simple, everyday language.
 - **Home Dashboard**: Overview of active goals and upcoming tasks.
 - **Calendar View**: Visualizes scheduled sessions with dependency indicators. Clicking calendar events opens Session Details dialog for editing. Month view creates tasks at 9 AM, Day/Week views create tasks at exact clicked time.
 - **Analytics Dashboard**: Displays performance metrics and category statistics.
-- **Goals Page & Detail Page**: Comprehensive management and detailed view of short-term goals, including task linking and progress tracking.
+- **Goals Page & Detail Page**: Comprehensive management and detailed view of both short-term and long-term goals. The Goals page features separate sections for each type with date-based prioritization (earliest dates first), delete functionality, and horizon badges for long-term goals.
 - **Categories Page & Detail Page**: Full management and detailed view of categories with associated tasks, stats, short-term goals, and long-term goals. Users can add both types of goals directly from category pages.
 - **Sidebar**: Navigation and quick stats.
 - **Quick Add Panel**: Rapid task entry.
@@ -69,6 +69,7 @@ Preferred communication style: Simple, everyday language.
 - **Export Functionality**: CSV and JSON export with date range filtering.
 - **Task Dependencies**: Link tasks, detect circular dependencies, track multi-session completion, and provide visual indicators for blocked tasks.
 - **Category-Based Goal Organization**: Long-term goals can be associated with specific categories. Categories display both short-term and long-term goals in separate sections, showing progress, horizon (3m-36m), and associated tasks.
+- **Intelligent Goal Prioritization**: Goals are automatically sorted by urgency - those with target dates appear first (earliest date first), followed by undated goals. Long-term goals additionally sort by horizon (shorter horizons first) when no target date is set. Both goal types can be created, completed, reopened, and deleted from the Goals page.
 
 ## External Dependencies
 
