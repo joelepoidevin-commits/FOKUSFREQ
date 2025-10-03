@@ -113,6 +113,13 @@ export function SessionDetailsDialog({ open, onOpenChange, sessionId }: SessionD
               </div>
             )}
 
+            {task?.notes && (
+              <div className="text-sm">
+                <p className="text-muted-foreground">Notes</p>
+                <p className="font-medium whitespace-pre-wrap" data-testid="text-session-notes">{task.notes}</p>
+              </div>
+            )}
+
             <div className="flex flex-col gap-2 pt-4">
               {task && (
                 <Button

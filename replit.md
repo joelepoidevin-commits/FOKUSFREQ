@@ -86,6 +86,11 @@ Preferred communication style: Simple, everyday language.
 
 ### Feature Specifications
 
+- **Calendar Create Dialog**: Multi-option creation interface that appears when clicking empty calendar time slots:
+  - **Four Creation Types**: Task, Goal, Event, or Appointment selection in step 1
+  - **Comprehensive Forms**: Step 2 shows type-specific forms with title, description/notes, date/time, duration, category, and priority fields
+  - **Smart Data Handling**: Tasks save description as notes; Events/Appointments save as tasks with type prefix in notes ("Event: " or "Appointment: ")
+  - **Session Details Display**: Created items show all data including notes when clicked on calendar
 - **Recurring Tasks System**: Templates define recurrence rules, generating task instances with preferred scheduling.
 - **Analytics & Reporting**: Real-time metrics, category distribution, completion rates, and performance trends.
 - **Notification System**: Browser-based notifications with configurable timing and permission handling.

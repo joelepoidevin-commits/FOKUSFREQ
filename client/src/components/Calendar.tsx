@@ -6,6 +6,7 @@ import "react-big-calendar/lib/addons/dragAndDrop/styles.css";
 import { localizer } from "@/lib/calendar";
 import { useStore } from "@/lib/store";
 import { SessionDetailsDialog } from "./SessionDetailsDialog";
+import { CreateOptionsDialog } from "./CreateOptionsDialog";
 import { Session } from "@shared/schema";
 import dayjs from "dayjs";
 
@@ -16,8 +17,10 @@ interface CalendarEvent extends Event {
 const DragAndDropCalendar = withDragAndDrop<CalendarEvent>(RBC);
 
 export default function Calendar() {
-  const { sessions, categories, currentView, selectedDate, moveSession, isTaskBlocked, quickAdd } = useStore();
+  const { sessions, categories, currentView, selectedDate, moveSession, isTaskBlocked } = useStore();
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [clickedDate, setClickedDate] = useState<Date>(new Date());
 
   const events: CalendarEvent[] = useMemo(() => {
     return sessions.map((s) => {
@@ -77,13 +80,9 @@ export default function Calendar() {
       startDate = dayjs(startDate).hour(9).minute(0).second(0).toDate();
     }
     
-    // Create 30-minute task at the selected time
-    quickAdd({
-      title: "New Task",
-      estMinutes: 30,
-      when: startDate,
-      priority: 2,
-    });
+    // Show create options dialog
+    setClickedDate(startDate);
+    setShowCreateDialog(true);
   };
 
   const formats = {
@@ -134,6 +133,12 @@ export default function Calendar() {
           sessionId={selectedSessionId}
         />
       )}
+
+      <CreateOptionsDialog
+        open={showCreateDialog}
+        onOpenChange={setShowCreateDialog}
+        selectedDate={clickedDate}
+      />
     </>
   );
 }
