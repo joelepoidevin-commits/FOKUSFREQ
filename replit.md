@@ -26,7 +26,7 @@ Preferred communication style: Simple, everyday language.
 
 **Zustand Store**: Manages categories, tasks, sessions, queue items, goals, long-term goals, and templates. It handles CRUD operations, UI state, time redistribution logic, focus mode, and task dependency management.
 
-**Data Models**: Defined in `shared/schema.ts`, including Task, TaskTemplate, Session, Category, Goal, LongTermGoal, QueueItem, and RecurrenceRule.
+**Data Models**: Defined in `shared/schema.ts`, including Task, TaskTemplate, Session, Category, Goal, LongTermGoal (with categoryId for category-based organization), QueueItem, and RecurrenceRule.
 
 ### Backend Architecture
 
@@ -48,16 +48,16 @@ Preferred communication style: Simple, everyday language.
 
 **Main Views**:
 - **Home Dashboard**: Overview of active goals and upcoming tasks.
-- **Calendar View**: Visualizes scheduled sessions with dependency indicators.
+- **Calendar View**: Visualizes scheduled sessions with dependency indicators. Clicking calendar events opens Session Details dialog for editing. Month view creates tasks at 9 AM, Day/Week views create tasks at exact clicked time.
 - **Analytics Dashboard**: Displays performance metrics and category statistics.
 - **Goals Page & Detail Page**: Comprehensive management and detailed view of short-term goals, including task linking and progress tracking.
-- **Categories Page & Detail Page**: Full management and detailed view of categories with associated tasks and stats.
+- **Categories Page & Detail Page**: Full management and detailed view of categories with associated tasks, stats, short-term goals, and long-term goals. Users can add both types of goals directly from category pages.
 - **Sidebar**: Navigation and quick stats.
 - **Quick Add Panel**: Rapid task entry.
 - **Queue Panel**: Manages overflow tasks.
 - **Focus Mode**: Full-screen session tracking.
 - **Templates Panel**: Manages recurring task templates.
-- **Dialogs**: Session Details, Dependencies, Settings, and Export.
+- **Dialogs**: Session Details (clickable calendar events open edit dialog), Dependencies, Settings, and Export.
 
 **UI Library**: Radix UI with custom theming and responsive design, supporting dark mode.
 
@@ -68,6 +68,7 @@ Preferred communication style: Simple, everyday language.
 - **Notification System**: Browser-based notifications with configurable timing and permission handling.
 - **Export Functionality**: CSV and JSON export with date range filtering.
 - **Task Dependencies**: Link tasks, detect circular dependencies, track multi-session completion, and provide visual indicators for blocked tasks.
+- **Category-Based Goal Organization**: Long-term goals can be associated with specific categories. Categories display both short-term and long-term goals in separate sections, showing progress, horizon (3m-36m), and associated tasks.
 
 ## External Dependencies
 
