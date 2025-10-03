@@ -22,6 +22,12 @@ type State = {
   gamification: GamificationProfile;
   celebrationQueue: CelebrationEvent[];
   profile: UserProfile;
+  calendarFilters: {
+    tasks: boolean;
+    goals: boolean;
+    appointments: boolean;
+    tasksForGoals: boolean;
+  };
 };
 
 type Actions = {
@@ -94,6 +100,7 @@ type Actions = {
   toggleTemplates: () => void;
   closeFocusMode: () => void;
   navigateDate: (direction: "prev" | "next" | "today") => void;
+  toggleCalendarFilter: (filterType: "tasks" | "goals" | "appointments" | "tasksForGoals") => void;
 
   // Gamification
   gainXP: (amount: number, reason: string) => void;
@@ -159,6 +166,12 @@ const fallback = (): State => ({
   gamification: createDefaultGamification(),
   celebrationQueue: [],
   profile: createDefaultProfile(),
+  calendarFilters: {
+    tasks: true,
+    goals: true,
+    appointments: true,
+    tasksForGoals: true,
+  },
 });
 
 const load = (): State => {
@@ -177,6 +190,12 @@ const load = (): State => {
         gamification: parsed.gamification || createDefaultGamification(),
         celebrationQueue: parsed.celebrationQueue || [],
         profile: parsed.profile || createDefaultProfile(),
+        calendarFilters: parsed.calendarFilters || {
+          tasks: true,
+          goals: true,
+          appointments: true,
+          tasksForGoals: true,
+        },
       };
     }
     return fallback();
@@ -1229,6 +1248,15 @@ export const useStore = create<State & Actions>((set, get) => ({
       }
       return { ...s, selectedDate: newDate.toDate() };
     }),
+
+  toggleCalendarFilter: (filterType) =>
+    set((s) => ({
+      ...s,
+      calendarFilters: {
+        ...s.calendarFilters,
+        [filterType]: !s.calendarFilters[filterType],
+      },
+    })),
 
   // Gamification Actions
   gainXP: (amount, reason) =>
