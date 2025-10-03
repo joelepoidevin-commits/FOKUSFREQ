@@ -23,7 +23,9 @@ export function SessionDetailsDialog({ open, onOpenChange, sessionId }: SessionD
   const dependencies = task?.dependencies || [];
   const isBlocked = task ? isTaskBlocked(task.id) : false;
 
-  if (!session || !task) return null;
+  if (!session) {
+    return null;
+  }
 
   const handleStartFocus = () => {
     startFocus(session.id);
@@ -112,20 +114,22 @@ export function SessionDetailsDialog({ open, onOpenChange, sessionId }: SessionD
             )}
 
             <div className="flex flex-col gap-2 pt-4">
-              <Button
-                onClick={() => setShowDependencies(true)}
-                variant="outline"
-                className="w-full"
-                data-testid="button-manage-dependencies"
-              >
-                <GitBranch className="h-4 w-4 mr-2" />
-                Manage Dependencies
-                {dependencies.length > 0 && (
-                  <Badge variant="secondary" className="ml-auto">
-                    {dependencies.length}
-                  </Badge>
-                )}
-              </Button>
+              {task && (
+                <Button
+                  onClick={() => setShowDependencies(true)}
+                  variant="outline"
+                  className="w-full"
+                  data-testid="button-manage-dependencies"
+                >
+                  <GitBranch className="h-4 w-4 mr-2" />
+                  Manage Dependencies
+                  {dependencies.length > 0 && (
+                    <Badge variant="secondary" className="ml-auto">
+                      {dependencies.length}
+                    </Badge>
+                  )}
+                </Button>
+              )}
 
               {session.status === "planned" && !isBlocked && (
                 <>

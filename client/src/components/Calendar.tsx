@@ -53,6 +53,7 @@ export default function Calendar() {
   };
 
   const handleSelectEvent = (event: CalendarEvent) => {
+    console.log('[Calendar] Event selected:', event.resource.id, event.title);
     setSelectedSessionId(event.resource.id);
   };
 
