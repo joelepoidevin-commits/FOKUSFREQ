@@ -37,7 +37,7 @@ export default function Profile() {
       <Sidebar />
       
       <main className="flex-1 overflow-y-auto">
-        <div className="container max-w-4xl mx-auto p-4 pb-24 md:p-8 space-y-6">
+        <div className="container max-w-4xl mx-auto p-4 pb-40 md:p-8 space-y-6">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Profile & Settings</h1>
             <p className="text-muted-foreground mt-2">

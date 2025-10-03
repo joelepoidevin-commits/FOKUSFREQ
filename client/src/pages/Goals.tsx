@@ -127,7 +127,7 @@ export default function Goals() {
     <div className="flex h-screen bg-background">
       <Sidebar />
       <main className="flex-1 overflow-y-auto">
-        <div className="max-w-6xl mx-auto p-8 pb-24 md:pb-8">
+        <div className="max-w-6xl mx-auto p-8 pb-40 md:pb-8">
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">

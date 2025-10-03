@@ -21,12 +21,14 @@ Preferred communication style: Simple, everyday language.
 - Component-based UI using shadcn/ui for consistency and accessibility.
 - Centralized state management via a global Zustand store.
 - Calendar visualization powered by `react-big-calendar`.
+- **Mobile-first responsive design**: Bottom navigation bar for mobile (<768px), desktop sidebar for larger viewports (≥768px).
+- **Dynamic theme system**: CSS variable-based theming with preset and custom color support via ThemeProvider.
 
 ### State Management
 
-**Zustand Store**: Manages categories, tasks, sessions, queue items, goals, long-term goals, templates, and gamification state. It handles CRUD operations, UI state, time redistribution logic, focus mode, task dependency management, and gamification rewards.
+**Zustand Store**: Manages categories, tasks, sessions, queue items, goals, long-term goals, templates, gamification state, and user profile. It handles CRUD operations, UI state, time redistribution logic, focus mode, task dependency management, gamification rewards, and theme customization.
 
-**Data Models**: Defined in `shared/schema.ts`, including Task, TaskTemplate, Session, Category, Goal, LongTermGoal (with categoryId for category-based organization), QueueItem, RecurrenceRule, GamificationProfile, Achievement, and CelebrationEvent.
+**Data Models**: Defined in `shared/schema.ts`, including Task, TaskTemplate, Session, Category, Goal, LongTermGoal (with categoryId for category-based organization), QueueItem, RecurrenceRule, GamificationProfile, Achievement, CelebrationEvent, and UserProfile (with theme presets and customization options).
 
 ### Backend Architecture
 
@@ -52,7 +54,12 @@ Preferred communication style: Simple, everyday language.
 - **Analytics Dashboard**: Displays performance metrics and category statistics.
 - **Goals Page & Detail Page**: Comprehensive management and detailed view of both short-term and long-term goals. The Goals page features separate sections for each type with date-based prioritization (earliest dates first), delete functionality, and horizon badges for long-term goals.
 - **Categories Page & Detail Page**: Full management and detailed view of categories with associated tasks, stats, short-term goals, and long-term goals. Users can add both types of goals directly from category pages.
-- **Sidebar**: Navigation and quick stats.
+- **Profile Page**: Comprehensive customization hub with three tabs:
+  - **Theme Tab**: Six preset color schemes (Default, Ocean, Forest, Sunset, Lavender, Custom) with visual swatches. Custom mode unlocks HSL color pickers for primary, secondary, accent, background, and foreground colors.
+  - **Layout Tab**: Density controls (Compact, Comfortable, Spacious) and default view preference (Dashboard, Calendar, Goals).
+  - **Notifications Tab**: Enable/disable reminders with configurable timing (5, 15, 30 minutes before tasks).
+- **Sidebar**: Navigation and quick stats (desktop only, hidden on mobile).
+- **Mobile Navigation Bar**: Fixed bottom tab bar with 6 primary routes (Home, Calendar, Goals, Analytics, Categories, Profile). Visible only on viewports <768px with proper touch targets and active state highlighting.
 - **Quick Add Panel**: Rapid task entry.
 - **Queue Panel**: Manages overflow tasks.
 - **Focus Mode**: Full-screen session tracking.
@@ -62,6 +69,20 @@ Preferred communication style: Simple, everyday language.
 - **Celebration Layer**: Global component that renders celebration animations (small/medium/large) with confetti and messages when tasks/goals are completed.
 
 **UI Library**: Radix UI with custom theming and responsive design, supporting dark mode.
+
+**Responsive Design Strategy**:
+- **Breakpoint**: 768px (Tailwind's `md` breakpoint) separates mobile and desktop layouts.
+- **Mobile Layout** (<768px):
+  - Fixed bottom navigation bar (64px height) with 6 navigation items.
+  - Sidebar hidden (`hidden` class).
+  - All scrollable containers include `pb-40` padding (160px) to ensure generous clearance above the nav bar.
+  - Floating panels (QueuePanel, QuickAddPanel) have mobile-specific positioning and padding adjustments.
+  - Touch-optimized spacing and controls.
+- **Desktop Layout** (≥768px):
+  - Bottom navigation bar hidden (`md:hidden` class).
+  - Sidebar visible (`md:flex` class) for persistent navigation and stats.
+  - Standard padding on all containers (`md:pb-6`, `md:pb-8`, etc.).
+  - Full-width content area with sidebar.
 
 ### Feature Specifications
 
@@ -79,6 +100,13 @@ Preferred communication style: Simple, everyday language.
   - **Achievement System**: 10 predefined achievements for milestones (First Steps, Goal Getter, Marathon Runner, Perfect Week, Level 5/10, Centurion, etc.)
   - **Celebration Animations**: Framer-motion powered confetti and effects in three sizes (small for tasks, medium for goals, large for long-term goals and level ups)
   - **Persistent Progress**: All gamification state saved to localStorage and survives page refreshes
+- **Theme Customization System**: Comprehensive appearance controls to personalize the app experience:
+  - **Preset Themes**: Six built-in color schemes (Default, Ocean, Forest, Sunset, Lavender, Custom) with cohesive color palettes designed for readability and aesthetics.
+  - **Custom Colors**: Full HSL color picker support for primary, secondary, accent, background, and foreground colors when "Custom" preset is selected.
+  - **Layout Density**: Three spacing modes (Compact, Comfortable, Spacious) that adjust padding and border radius via CSS variables.
+  - **Dynamic Theme Application**: ThemeProvider component reads profile state from Zustand and applies CSS variables to `document.documentElement` in real-time.
+  - **Persistence**: Theme preferences stored in localStorage as part of the UserProfile state and persist across sessions.
+  - **Accessible Interface**: Profile page provides intuitive selectors with visual previews for color presets.
 
 ## External Dependencies
 

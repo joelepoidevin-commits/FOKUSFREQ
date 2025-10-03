@@ -56,7 +56,7 @@ export default function QuickAddPanel() {
   if (!showQuickAdd) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 w-96 bg-card rounded-xl shadow-2xl border border-border slide-in z-50">
+    <div className="fixed bottom-20 md:bottom-6 right-6 w-96 bg-card rounded-xl shadow-2xl border border-border slide-in z-50">
       <div className="p-4 border-b border-border flex items-center justify-between">
         <h3 className="font-semibold text-foreground">Quick Add Task</h3>
         <Button

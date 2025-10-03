@@ -79,7 +79,7 @@ export default function Analytics() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 pb-24 md:py-8">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 pb-40 md:py-8">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
             <Link href="/">

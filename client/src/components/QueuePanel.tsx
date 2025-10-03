@@ -165,7 +165,7 @@ export default function QueuePanel() {
 
         {/* Footer Actions */}
         {queue.length > 0 && (
-          <div className="p-4 border-t border-border">
+          <div className="p-4 pb-20 md:pb-4 border-t border-border">
             <Button variant="outline" onClick={clearQueue} className="w-full" data-testid="button-clear-queue">
               Clear All Queue Items
             </Button>
