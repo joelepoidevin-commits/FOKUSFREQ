@@ -26,17 +26,21 @@ export default function Calendar() {
     // Filter sessions based on active filters
     const filteredSessions = sessions.filter((s) => {
       const isAppointment = s.notes?.startsWith("Event:") || s.notes?.startsWith("Appointment:");
-      const isGoal = !!(s.goalId || s.longTermGoalId) && !isAppointment;
-      const isTaskForGoal = !!(s.goalId || s.longTermGoalId);
-      const isPlainTask = !s.goalId && !s.longTermGoalId && !isAppointment;
+      const hasGoal = !!(s.goalId || s.longTermGoalId);
+      const isPlainTask = !hasGoal && !isAppointment;
 
-      // Check each filter
-      if (isAppointment && !calendarFilters.appointments) return false;
-      if (isGoal && !calendarFilters.goals) return false;
-      if (isTaskForGoal && !calendarFilters.tasksForGoals) return false;
-      if (isPlainTask && !calendarFilters.tasks) return false;
+      // A session should be shown if any matching filter is enabled
+      const matchingFilters: boolean[] = [];
+      
+      if (isPlainTask) matchingFilters.push(calendarFilters.tasks);
+      if (hasGoal && !isAppointment) {
+        matchingFilters.push(calendarFilters.goals);
+        matchingFilters.push(calendarFilters.tasksForGoals);
+      }
+      if (isAppointment) matchingFilters.push(calendarFilters.appointments);
 
-      return true;
+      // Show the session if any matching filter is enabled
+      return matchingFilters.length > 0 && matchingFilters.some(f => f);
     });
 
     return filteredSessions.map((s) => {
