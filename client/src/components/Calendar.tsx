@@ -16,7 +16,7 @@ interface CalendarEvent extends Event {
 const DragAndDropCalendar = withDragAndDrop<CalendarEvent>(RBC);
 
 export default function Calendar() {
-  const { sessions, categories, currentView, selectedDate, moveSession, isTaskBlocked } = useStore();
+  const { sessions, categories, currentView, selectedDate, moveSession, isTaskBlocked, quickAdd } = useStore();
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   const events: CalendarEvent[] = useMemo(() => {
@@ -68,6 +68,23 @@ export default function Calendar() {
     moveSession(event.resource.id, startDate, endDate);
   };
 
+  const handleSelectSlot = ({ start, end }: { start: Date | string; end: Date | string }) => {
+    let startDate = start instanceof Date ? start : new Date(start);
+    
+    // In month view, clicking a day gives midnight - adjust to 9 AM for better UX
+    if (currentView === "month") {
+      startDate = dayjs(startDate).hour(9).minute(0).second(0).toDate();
+    }
+    
+    // Create 30-minute task at the selected time
+    quickAdd({
+      title: "New Task",
+      estMinutes: 30,
+      when: startDate,
+      priority: 2,
+    });
+  };
+
   const formats = {
     timeGutterFormat: "h a",
     eventTimeRangeFormat: ({ start, end }: { start: Date; end: Date }) => {
@@ -95,6 +112,8 @@ export default function Calendar() {
           timeslots={4}
           min={new Date(0, 0, 0, 6, 0, 0)} // 6 AM
           max={new Date(0, 0, 0, 23, 0, 0)} // 11 PM
+          selectable
+          onSelectSlot={handleSelectSlot}
           onEventDrop={handleEventDrop}
           onEventResize={handleEventResize}
           onSelectEvent={handleSelectEvent}
