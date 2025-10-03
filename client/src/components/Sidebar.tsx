@@ -316,22 +316,18 @@ export default function Sidebar() {
 
       {/* User Profile */}
       <div className="p-4 border-t border-border">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-secondary rounded-full flex items-center justify-center">
-            <span className="text-secondary-foreground font-semibold">JD</span>
+        <Link href="/profile">
+          <div className="flex items-center gap-3 cursor-pointer hover:bg-muted/50 rounded-lg p-2 -m-2 transition">
+            <div className="w-10 h-10 bg-secondary rounded-full flex items-center justify-center">
+              <span className="text-secondary-foreground font-semibold">JD</span>
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">John Doe</p>
+              <p className="text-xs text-muted-foreground">Premium Plan</p>
+            </div>
+            <Settings className="h-4 w-4 text-muted-foreground" />
           </div>
-          <div className="flex-1">
-            <p className="text-sm font-medium text-foreground">John Doe</p>
-            <p className="text-xs text-muted-foreground">Premium Plan</p>
-          </div>
-          <button
-            className="text-muted-foreground hover:text-foreground"
-            onClick={() => setShowSettings(true)}
-            data-testid="button-settings"
-          >
-            <Settings className="h-4 w-4" />
-          </button>
-        </div>
+        </Link>
       </div>
 
       <SettingsDialog open={showSettings} onOpenChange={setShowSettings} />
