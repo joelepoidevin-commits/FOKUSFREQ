@@ -158,6 +158,10 @@ export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type CelebrationType = "task" | "goal" | "longTermGoal" | "achievement" | "levelUp" | "streak";
 export type CelebrationSize = "small" | "medium" | "large";
 
+export type ThemePreset = "default" | "ocean" | "forest" | "sunset" | "lavender" | "custom";
+export type LayoutDensity = "compact" | "comfortable" | "spacious";
+export type DefaultView = "home" | "calendar" | "goals" | "analytics" | "categories";
+
 export interface Achievement {
   id: string;
   name: string;
@@ -191,3 +195,37 @@ export interface CelebrationEvent {
   achievementId?: string | null;
   timestamp: string;
 }
+
+export interface UserProfile {
+  themePreset: ThemePreset;
+  customColors?: {
+    primary?: string;
+    secondary?: string;
+    accent?: string;
+    background?: string;
+    foreground?: string;
+  };
+  layoutDensity: LayoutDensity;
+  defaultView: DefaultView;
+  notificationsEnabled: boolean;
+  notificationTiming: number;
+  mobileOptimized: boolean;
+}
+
+export const insertUserProfileSchema = z.object({
+  themePreset: z.enum(["default", "ocean", "forest", "sunset", "lavender", "custom"]),
+  customColors: z.object({
+    primary: z.string().optional(),
+    secondary: z.string().optional(),
+    accent: z.string().optional(),
+    background: z.string().optional(),
+    foreground: z.string().optional(),
+  }).optional(),
+  layoutDensity: z.enum(["compact", "comfortable", "spacious"]),
+  defaultView: z.enum(["home", "calendar", "goals", "analytics", "categories"]),
+  notificationsEnabled: z.boolean(),
+  notificationTiming: z.number().min(0),
+  mobileOptimized: z.boolean(),
+});
+
+export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;
