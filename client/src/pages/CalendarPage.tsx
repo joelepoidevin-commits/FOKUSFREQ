@@ -7,7 +7,7 @@ import QuickAddPanel from "@/components/QuickAddPanel";
 import FocusMode from "@/components/FocusMode";
 import QueuePanel from "@/components/QueuePanel";
 import { TemplatesPanel } from "@/components/TemplatesPanel";
-import { ChevronLeft, ChevronRight, FileText, Target } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Target, CheckCircle2, ListTodo, Calendar as CalendarIcon, Flag } from "lucide-react";
 import dayjs from "dayjs";
 import { scheduleAllReminders, getReminderSettings } from "@/lib/notifications";
 
@@ -21,6 +21,8 @@ export default function CalendarPage() {
     startFocus,
     showTemplates,
     toggleTemplates,
+    calendarFilters,
+    toggleCalendarFilter,
   } = useStore();
 
   const today = dayjs(selectedDate);
@@ -49,7 +51,7 @@ export default function CalendarPage() {
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Top Header */}
         <header className="bg-card border-b border-border px-6 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground" data-testid="text-calendar-title">
                 Calendar View
@@ -145,6 +147,51 @@ export default function CalendarPage() {
                 </Button>
               )}
             </div>
+          </div>
+
+          {/* Filter Controls */}
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground mr-2">Show:</span>
+            <Button
+              variant={calendarFilters.tasks ? "default" : "outline"}
+              size="sm"
+              onClick={() => toggleCalendarFilter("tasks")}
+              data-testid="button-filter-tasks"
+              className="gap-2"
+            >
+              <ListTodo className="h-4 w-4" />
+              Tasks
+            </Button>
+            <Button
+              variant={calendarFilters.goals ? "default" : "outline"}
+              size="sm"
+              onClick={() => toggleCalendarFilter("goals")}
+              data-testid="button-filter-goals"
+              className="gap-2"
+            >
+              <Flag className="h-4 w-4" />
+              Goals
+            </Button>
+            <Button
+              variant={calendarFilters.appointments ? "default" : "outline"}
+              size="sm"
+              onClick={() => toggleCalendarFilter("appointments")}
+              data-testid="button-filter-appointments"
+              className="gap-2"
+            >
+              <CalendarIcon className="h-4 w-4" />
+              Appointments
+            </Button>
+            <Button
+              variant={calendarFilters.tasksForGoals ? "default" : "outline"}
+              size="sm"
+              onClick={() => toggleCalendarFilter("tasksForGoals")}
+              data-testid="button-filter-tasks-for-goals"
+              className="gap-2"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              Tasks for Goals
+            </Button>
           </div>
         </header>
 
