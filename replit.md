@@ -24,9 +24,9 @@ Preferred communication style: Simple, everyday language.
 
 ### State Management
 
-**Zustand Store**: Manages categories, tasks, sessions, queue items, goals, long-term goals, and templates. It handles CRUD operations, UI state, time redistribution logic, focus mode, and task dependency management.
+**Zustand Store**: Manages categories, tasks, sessions, queue items, goals, long-term goals, templates, and gamification state. It handles CRUD operations, UI state, time redistribution logic, focus mode, task dependency management, and gamification rewards.
 
-**Data Models**: Defined in `shared/schema.ts`, including Task, TaskTemplate, Session, Category, Goal, LongTermGoal (with categoryId for category-based organization), QueueItem, and RecurrenceRule.
+**Data Models**: Defined in `shared/schema.ts`, including Task, TaskTemplate, Session, Category, Goal, LongTermGoal (with categoryId for category-based organization), QueueItem, RecurrenceRule, GamificationProfile, Achievement, and CelebrationEvent.
 
 ### Backend Architecture
 
@@ -47,7 +47,7 @@ Preferred communication style: Simple, everyday language.
 ### User Interface Components
 
 **Main Views**:
-- **Home Dashboard**: Overview of active goals and upcoming tasks.
+- **Home Dashboard**: Overview of active goals and upcoming tasks with GamificationHUD displaying level, XP progress, streak, and completion stats.
 - **Calendar View**: Visualizes scheduled sessions with dependency indicators. Clicking calendar events opens Session Details dialog for editing. Month view creates tasks at 9 AM, Day/Week views create tasks at exact clicked time.
 - **Analytics Dashboard**: Displays performance metrics and category statistics.
 - **Goals Page & Detail Page**: Comprehensive management and detailed view of both short-term and long-term goals. The Goals page features separate sections for each type with date-based prioritization (earliest dates first), delete functionality, and horizon badges for long-term goals.
@@ -58,6 +58,8 @@ Preferred communication style: Simple, everyday language.
 - **Focus Mode**: Full-screen session tracking.
 - **Templates Panel**: Manages recurring task templates.
 - **Dialogs**: Session Details (clickable calendar events open edit dialog), Dependencies, Settings, and Export.
+- **Gamification HUD**: Displays level, XP progress bar, current streak, and completion statistics (tasks/goals/long-term goals) on the home page.
+- **Celebration Layer**: Global component that renders celebration animations (small/medium/large) with confetti and messages when tasks/goals are completed.
 
 **UI Library**: Radix UI with custom theming and responsive design, supporting dark mode.
 
@@ -70,6 +72,13 @@ Preferred communication style: Simple, everyday language.
 - **Task Dependencies**: Link tasks, detect circular dependencies, track multi-session completion, and provide visual indicators for blocked tasks.
 - **Category-Based Goal Organization**: Long-term goals can be associated with specific categories. Categories display both short-term and long-term goals in separate sections, showing progress, horizon (3m-36m), and associated tasks.
 - **Intelligent Goal Prioritization**: Goals are automatically sorted by urgency - those with target dates appear first (earliest date first), followed by undated goals. Long-term goals additionally sort by horizon (shorter horizons first) when no target date is set. Both goal types can be created, completed, reopened, and deleted from the Goals page.
+- **Gamification System**: Nintendo-style reward system to encourage task completion and organization:
+  - **XP Rewards**: Tasks award 10 XP, goals award 50 XP, long-term goals award 200 XP
+  - **Level Progression**: Level up every 100 XP (level 1→2), with 1.5x multiplier for each subsequent level
+  - **Streak Tracking**: Daily usage streaks with automatic reset if inactive
+  - **Achievement System**: 10 predefined achievements for milestones (First Steps, Goal Getter, Marathon Runner, Perfect Week, Level 5/10, Centurion, etc.)
+  - **Celebration Animations**: Framer-motion powered confetti and effects in three sizes (small for tasks, medium for goals, large for long-term goals and level ups)
+  - **Persistent Progress**: All gamification state saved to localStorage and survives page refreshes
 
 ## External Dependencies
 
@@ -96,6 +105,9 @@ Preferred communication style: Simple, everyday language.
 - **class-variance-authority**: Variant-based component styling.
 - **tailwind-merge**: Intelligent Tailwind class merging.
 - **clsx**: Conditional className utility.
+
+### Animation Libraries
+- **framer-motion**: Animation library for celebration effects and UI transitions.
 
 ### Development Tools
 - **Vite**: Build tool and dev server.
