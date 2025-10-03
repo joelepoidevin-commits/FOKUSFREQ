@@ -486,13 +486,45 @@ export const useStore = create<State & Actions>((set, get) => ({
     return id;
   },
 
-  completeGoal: (id, done) =>
+  completeGoal: (id, done) => {
     set((s) => {
       const goals = s.goals.map((g) => (g.id === id ? { ...g, done, progress: done ? 100 : g.progress } : g));
+      
+      if (done) {
+        const xpGained = 50;
+        const celebrationEvent: CelebrationEvent = {
+          id: uuid(),
+          type: "goal",
+          size: "medium",
+          message: `Goal Complete! +${xpGained} XP`,
+          xpGained,
+          timestamp: new Date().toISOString(),
+        };
+        
+        const next = {
+          ...s,
+          goals,
+          gamification: {
+            ...s.gamification,
+            totalXP: s.gamification.totalXP + xpGained,
+            currentLevelXP: s.gamification.currentLevelXP + xpGained,
+            goalsCompleted: s.gamification.goalsCompleted + 1,
+          },
+          celebrationQueue: [...s.celebrationQueue, celebrationEvent],
+        };
+        save(next);
+        return next;
+      }
+      
       const next = { ...s, goals };
       save(next);
       return next;
-    }),
+    });
+    
+    if (done) {
+      get().checkAndLevelUp();
+    }
+  },
 
   updateGoalProgress: (id, progress) =>
     set((s) => {
@@ -521,13 +553,45 @@ export const useStore = create<State & Actions>((set, get) => ({
     return id;
   },
 
-  completeLongTermGoal: (id, done) =>
+  completeLongTermGoal: (id, done) => {
     set((s) => {
       const L = s.longTermGoals.map((g) => (g.id === id ? { ...g, done, progress: done ? 100 : g.progress } : g));
+      
+      if (done) {
+        const xpGained = 200;
+        const celebrationEvent: CelebrationEvent = {
+          id: uuid(),
+          type: "longTermGoal",
+          size: "large",
+          message: `🎉 MAJOR GOAL COMPLETE! +${xpGained} XP 🎉`,
+          xpGained,
+          timestamp: new Date().toISOString(),
+        };
+        
+        const next = {
+          ...s,
+          longTermGoals: L,
+          gamification: {
+            ...s.gamification,
+            totalXP: s.gamification.totalXP + xpGained,
+            currentLevelXP: s.gamification.currentLevelXP + xpGained,
+            longTermGoalsCompleted: s.gamification.longTermGoalsCompleted + 1,
+          },
+          celebrationQueue: [...s.celebrationQueue, celebrationEvent],
+        };
+        save(next);
+        return next;
+      }
+      
       const next = { ...s, longTermGoals: L };
       save(next);
       return next;
-    }),
+    });
+    
+    if (done) {
+      get().checkAndLevelUp();
+    }
+  },
 
   deleteGoal: (id) =>
     set((s) => {
@@ -662,10 +726,36 @@ export const useStore = create<State & Actions>((set, get) => ({
       const sessions = s.sessions.map((ss) =>
         ss.id === sessionId ? { ...ss, actualMinutes, status: "done" as const } : ss
       );
-      const next = { ...s, sessions, focusSessionId: null, showFocusMode: false };
+      
+      const xpGained = 10;
+      const celebrationEvent: CelebrationEvent = {
+        id: uuid(),
+        type: "task",
+        size: "small",
+        message: `Task Complete! +${xpGained} XP`,
+        xpGained,
+        timestamp: new Date().toISOString(),
+      };
+      
+      const next = {
+        ...s,
+        sessions,
+        focusSessionId: null,
+        showFocusMode: false,
+        gamification: {
+          ...s.gamification,
+          totalXP: s.gamification.totalXP + xpGained,
+          currentLevelXP: s.gamification.currentLevelXP + xpGained,
+          tasksCompleted: s.gamification.tasksCompleted + 1,
+        },
+        celebrationQueue: [...s.celebrationQueue, celebrationEvent],
+      };
       save(next);
       return next;
     });
+    
+    get().checkAndLevelUp();
+    get().updateStreak();
   },
 
   extendSession: (sessionId, minutes) =>
