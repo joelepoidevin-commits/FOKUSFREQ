@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { v4 as uuid } from "uuid";
 import dayjs from "dayjs";
-import type { Task, Session, QueueItem, Category, Goal, LongTermGoal, Priority, EnergyBand, TaskTemplate, RecurrenceRule, TimeUnit, GamificationProfile, CelebrationEvent, Achievement } from "@shared/schema";
+import type { Task, Session, QueueItem, Category, Goal, LongTermGoal, Priority, EnergyBand, TaskTemplate, RecurrenceRule, TimeUnit, GamificationProfile, CelebrationEvent, Achievement, UserProfile } from "@shared/schema";
 
 type State = {
   categories: Category[];
@@ -21,6 +21,7 @@ type State = {
   showTemplates: boolean;
   gamification: GamificationProfile;
   celebrationQueue: CelebrationEvent[];
+  profile: UserProfile;
 };
 
 type Actions = {
@@ -103,6 +104,9 @@ type Actions = {
   scheduleCelebration: (event: Omit<CelebrationEvent, "id" | "timestamp">) => void;
   consumeCelebration: (id: string) => void;
   clearCelebrations: () => void;
+
+  // Profile
+  updateProfile: (updates: Partial<UserProfile>) => void;
 };
 
 const STORAGE_KEY = "adhd-me-app";
@@ -119,6 +123,15 @@ const createDefaultGamification = (): GamificationProfile => ({
   longestStreak: 0,
   lastActiveDate: null,
   achievements: [],
+});
+
+const createDefaultProfile = (): UserProfile => ({
+  themePreset: "default",
+  layoutDensity: "comfortable",
+  defaultView: "home",
+  notificationsEnabled: true,
+  notificationTiming: 5,
+  mobileOptimized: true,
 });
 
 const fallback = (): State => ({
@@ -139,6 +152,7 @@ const fallback = (): State => ({
   showTemplates: false,
   gamification: createDefaultGamification(),
   celebrationQueue: [],
+  profile: createDefaultProfile(),
 });
 
 const load = (): State => {
@@ -156,6 +170,7 @@ const load = (): State => {
         templates: parsed.templates || [],
         gamification: parsed.gamification || createDefaultGamification(),
         celebrationQueue: parsed.celebrationQueue || [],
+        profile: parsed.profile || createDefaultProfile(),
       };
     }
     return fallback();
@@ -1424,6 +1439,19 @@ export const useStore = create<State & Actions>((set, get) => ({
   clearCelebrations: () =>
     set((s) => {
       const next = { ...s, celebrationQueue: [] };
+      save(next);
+      return next;
+    }),
+
+  updateProfile: (updates) =>
+    set((s) => {
+      const next = {
+        ...s,
+        profile: {
+          ...s.profile,
+          ...updates,
+        },
+      };
       save(next);
       return next;
     }),
