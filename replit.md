@@ -91,6 +91,12 @@ Preferred communication style: Simple, everyday language.
   - **Comprehensive Forms**: Step 2 shows type-specific forms with title, description/notes, date/time, duration, category, and priority fields
   - **Smart Data Handling**: Tasks save description as notes; Events/Appointments save as tasks with type prefix in notes ("Event: " or "Appointment: ")
   - **Session Details Display**: Created items show all data including notes when clicked on calendar
+- **Calendar Filtering System**: Flexible filtering controls to customize calendar view visibility:
+  - **Four Filter Types**: Tasks (plain tasks), Goals (goal-linked tasks), Appointments (events/appointments), and Tasks for Goals (same as Goals)
+  - **Toggle Controls**: Filter buttons in calendar header allow instant show/hide of each item type
+  - **Smart Logic**: Goal-linked tasks appear when EITHER "Goals" OR "Tasks for Goals" is enabled; both must be off to hide them
+  - **State Persistence**: Filter preferences saved to localStorage and persist across sessions
+  - **Visual Feedback**: Active filters displayed with solid button styling, inactive with outline styling
 - **Recurring Tasks System**: Templates define recurrence rules, generating task instances with preferred scheduling.
 - **Analytics & Reporting**: Real-time metrics, category distribution, completion rates, and performance trends.
 - **Notification System**: Browser-based notifications with configurable timing and permission handling.
