@@ -28,6 +28,7 @@ import {
 export default function FocusMode() {
   const {
     sessions,
+    tasks,
     categories,
     focusSessionId,
     showFocusMode,
@@ -35,7 +36,7 @@ export default function FocusMode() {
     extendSession,
     closeFocusMode,
     moveSession,
-    updateSession,
+    updateTask,
   } = useStore();
 
   const [timeLeft, setTimeLeft] = useState(0);
@@ -48,6 +49,7 @@ export default function FocusMode() {
   const [rescheduleTime, setRescheduleTime] = useState("");
 
   const focusSession = sessions.find((s) => s.id === focusSessionId);
+  const focusTask = tasks.find((t) => t.id === focusSession?.taskId);
   const category = categories.find((c) => c.id === focusSession?.categoryId);
 
   useEffect(() => {
@@ -63,9 +65,9 @@ export default function FocusMode() {
     setTotalTime(totalMinutes * 60); // in seconds
     setTimeLeft(remaining * 60); // in seconds
 
-    // Load existing notes if any
-    if (focusSession.notes) {
-      setSessionNotes(focusSession.notes);
+    // Load existing notes from task if any
+    if (focusTask?.notes) {
+      setSessionNotes(focusTask.notes);
     }
 
     const interval = setInterval(() => {
@@ -78,13 +80,13 @@ export default function FocusMode() {
   }, [focusSession, showFocusMode, isPaused]);
 
   const handleComplete = () => {
-    if (!focusSession) return;
+    if (!focusSession || !focusTask) return;
     const elapsedMinutes = Math.ceil((totalTime - timeLeft + pausedTime) / 60);
     
-    // Update session with notes before completing
-    if (sessionNotes.trim()) {
-      updateSession({
-        id: focusSession.id,
+    // Update task with notes before completing
+    if (sessionNotes.trim() && focusTask) {
+      updateTask({
+        id: focusTask.id,
         notes: sessionNotes,
       });
     }

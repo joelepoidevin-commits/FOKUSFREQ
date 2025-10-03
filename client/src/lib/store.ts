@@ -67,6 +67,7 @@ type Actions = {
   updateSession: (s: Partial<Session> & { id: string }) => void;
   deleteSession: (id: string) => void;
   moveSession: (sessionId: string, start: Date, end: Date) => void;
+  updateTask: (t: Partial<Task> & { id: string }) => void;
   
   // Task Dependencies
   addDependency: (taskId: string, dependsOnTaskId: string) => void;
@@ -832,6 +833,14 @@ export const useStore = create<State & Actions>((set, get) => ({
           : ss
       );
       const next = { ...s, sessions };
+      save(next);
+      return next;
+    }),
+
+  updateTask: (patch) =>
+    set((s) => {
+      const tasks = s.tasks.map((t) => (t.id === patch.id ? { ...t, ...patch } : t));
+      const next = { ...s, tasks };
       save(next);
       return next;
     }),
