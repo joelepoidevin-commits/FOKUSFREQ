@@ -3,6 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { CelebrationLayer } from "@/components/CelebrationLayer";
 import Home from "@/pages/Home";
 import CalendarPage from "@/pages/CalendarPage";
 import Analytics from "@/pages/Analytics";
@@ -32,6 +33,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
+        <CelebrationLayer />
         <Router />
       </TooltipProvider>
     </QueryClientProvider>

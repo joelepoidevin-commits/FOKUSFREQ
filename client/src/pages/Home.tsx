@@ -11,6 +11,7 @@ import QuickAddPanel from "@/components/QuickAddPanel";
 import FocusMode from "@/components/FocusMode";
 import QueuePanel from "@/components/QueuePanel";
 import { TemplatesPanel } from "@/components/TemplatesPanel";
+import { GamificationHUD } from "@/components/GamificationHUD";
 import { Calendar as CalendarIcon, Check, Clock, Layers, Target, ArrowRight, TrendingUp, ListTodo } from "lucide-react";
 import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
@@ -170,6 +171,9 @@ export default function Home() {
         {/* Main Dashboard Content */}
         <div className="flex-1 overflow-y-auto p-6 bg-background">
           <div className="max-w-7xl mx-auto space-y-6">
+            {/* Gamification HUD */}
+            <GamificationHUD />
+            
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Active Goals */}
             <div>
