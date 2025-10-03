@@ -99,6 +99,7 @@ type Actions = {
   checkAndLevelUp: () => void;
   updateStreak: () => void;
   unlockAchievement: (achievementId: string) => void;
+  checkAchievements: () => void;
   scheduleCelebration: (event: Omit<CelebrationEvent, "id" | "timestamp">) => void;
   consumeCelebration: (id: string) => void;
   clearCelebrations: () => void;
@@ -413,6 +414,89 @@ function seedDefaults(s: State): State {
     },
   ];
 
+  const achievements: Achievement[] = [
+    {
+      id: "first-task",
+      name: "First Steps",
+      description: "Complete your first task",
+      icon: "✓",
+      xpReward: 25,
+      category: "completion",
+    },
+    {
+      id: "task-10",
+      name: "Getting Started",
+      description: "Complete 10 tasks",
+      icon: "⚡",
+      xpReward: 50,
+      category: "completion",
+    },
+    {
+      id: "task-50",
+      name: "Task Master",
+      description: "Complete 50 tasks",
+      icon: "🌟",
+      xpReward: 100,
+      category: "completion",
+    },
+    {
+      id: "first-goal",
+      name: "Goal Getter",
+      description: "Complete your first goal",
+      icon: "🎯",
+      xpReward: 75,
+      category: "completion",
+    },
+    {
+      id: "first-longterm-goal",
+      name: "Visionary",
+      description: "Complete your first long-term goal",
+      icon: "🏆",
+      xpReward: 250,
+      category: "completion",
+    },
+    {
+      id: "streak-7",
+      name: "Week Warrior",
+      description: "Maintain a 7-day streak",
+      icon: "🔥",
+      xpReward: 100,
+      category: "streak",
+    },
+    {
+      id: "streak-30",
+      name: "Consistency King",
+      description: "Maintain a 30-day streak",
+      icon: "👑",
+      xpReward: 300,
+      category: "streak",
+    },
+    {
+      id: "level-5",
+      name: "Rising Star",
+      description: "Reach level 5",
+      icon: "⭐",
+      xpReward: 100,
+      category: "mastery",
+    },
+    {
+      id: "level-10",
+      name: "Pro Planner",
+      description: "Reach level 10",
+      icon: "💫",
+      xpReward: 250,
+      category: "mastery",
+    },
+    {
+      id: "organized",
+      name: "Organization Wizard",
+      description: "Create 5 categories",
+      icon: "📁",
+      xpReward: 50,
+      category: "organization",
+    },
+  ];
+
   return {
     ...s,
     categories,
@@ -421,6 +505,10 @@ function seedDefaults(s: State): State {
     sessions: sampleSessions,
     queue: queueItems,
     seeded: true,
+    gamification: {
+      ...s.gamification,
+      achievements,
+    },
   };
 }
 
@@ -523,6 +611,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     
     if (done) {
       get().checkAndLevelUp();
+      get().checkAchievements();
     }
   },
 
@@ -590,6 +679,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     
     if (done) {
       get().checkAndLevelUp();
+      get().checkAchievements();
     }
   },
 
@@ -756,6 +846,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     
     get().checkAndLevelUp();
     get().updateStreak();
+    get().checkAchievements();
   },
 
   extendSession: (sessionId, minutes) =>
@@ -1260,6 +1351,49 @@ export const useStore = create<State & Actions>((set, get) => ({
       save(next);
       return next;
     }),
+
+  checkAchievements: () => {
+    const state = get();
+    const { gamification, categories } = state;
+    const { tasksCompleted, goalsCompleted, longTermGoalsCompleted, currentStreak, level, achievements } = gamification;
+
+    const toUnlock: string[] = [];
+
+    if (tasksCompleted === 1 && !achievements.find((a) => a.id === "first-task")?.unlockedAt) {
+      toUnlock.push("first-task");
+    }
+    if (tasksCompleted === 10 && !achievements.find((a) => a.id === "task-10")?.unlockedAt) {
+      toUnlock.push("task-10");
+    }
+    if (tasksCompleted === 50 && !achievements.find((a) => a.id === "task-50")?.unlockedAt) {
+      toUnlock.push("task-50");
+    }
+    if (goalsCompleted === 1 && !achievements.find((a) => a.id === "first-goal")?.unlockedAt) {
+      toUnlock.push("first-goal");
+    }
+    if (longTermGoalsCompleted === 1 && !achievements.find((a) => a.id === "first-longterm-goal")?.unlockedAt) {
+      toUnlock.push("first-longterm-goal");
+    }
+    if (currentStreak === 7 && !achievements.find((a) => a.id === "streak-7")?.unlockedAt) {
+      toUnlock.push("streak-7");
+    }
+    if (currentStreak === 30 && !achievements.find((a) => a.id === "streak-30")?.unlockedAt) {
+      toUnlock.push("streak-30");
+    }
+    if (level === 5 && !achievements.find((a) => a.id === "level-5")?.unlockedAt) {
+      toUnlock.push("level-5");
+    }
+    if (level === 10 && !achievements.find((a) => a.id === "level-10")?.unlockedAt) {
+      toUnlock.push("level-10");
+    }
+    if (categories.length === 5 && !achievements.find((a) => a.id === "organized")?.unlockedAt) {
+      toUnlock.push("organized");
+    }
+
+    toUnlock.forEach((achievementId) => {
+      get().unlockAchievement(achievementId);
+    });
+  },
 
   scheduleCelebration: (event) =>
     set((s) => {
