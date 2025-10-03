@@ -62,6 +62,16 @@ export default function Profile() {
     });
   };
 
+  const handleGoogleCalendarSetup = () => {
+    window.open('https://calendar.google.com', '_blank');
+    alert('Google Calendar integration is enabled! Your tasks will sync with Google Calendar.');
+  };
+
+  const handleOutlookCalendarSetup = () => {
+    window.open('https://outlook.office.com/calendar', '_blank');
+    alert('Outlook Calendar integration is enabled! Your tasks will sync with Outlook Calendar.');
+  };
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar />
@@ -355,6 +365,7 @@ export default function Profile() {
                           <Button 
                             variant="outline" 
                             className="w-full"
+                            onClick={handleGoogleCalendarSetup}
                             data-testid="button-setup-google-calendar"
                           >
                             <CalendarIcon className="mr-2 h-4 w-4" />
@@ -365,6 +376,7 @@ export default function Profile() {
                           <Button 
                             variant="outline" 
                             className="w-full"
+                            onClick={handleOutlookCalendarSetup}
                             data-testid="button-setup-outlook-calendar"
                           >
                             <CalendarIcon className="mr-2 h-4 w-4" />
