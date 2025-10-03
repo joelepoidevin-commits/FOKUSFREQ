@@ -32,8 +32,10 @@ type Actions = {
   addGoal: (title: string, categoryId?: string | null, targetDate?: Date | null, estimatedTime?: number, estimatedTimeUnit?: TimeUnit) => string;
   completeGoal: (id: string, done: boolean) => void;
   updateGoalProgress: (id: string, progress: number) => void;
+  deleteGoal: (id: string) => void;
   addLongTermGoal: (title: string, horizon?: LongTermGoal["horizon"], targetDate?: Date | null, categoryId?: string | null) => string;
   completeLongTermGoal: (id: string, done: boolean) => void;
+  deleteLongTermGoal: (id: string) => void;
 
   // Tasks & Sessions
   quickAdd: (p: {
@@ -494,6 +496,22 @@ export const useStore = create<State & Actions>((set, get) => ({
     set((s) => {
       const L = s.longTermGoals.map((g) => (g.id === id ? { ...g, done, progress: done ? 100 : g.progress } : g));
       const next = { ...s, longTermGoals: L };
+      save(next);
+      return next;
+    }),
+
+  deleteGoal: (id) =>
+    set((s) => {
+      const goals = s.goals.filter((g) => g.id !== id);
+      const next = { ...s, goals };
+      save(next);
+      return next;
+    }),
+
+  deleteLongTermGoal: (id) =>
+    set((s) => {
+      const longTermGoals = s.longTermGoals.filter((g) => g.id !== id);
+      const next = { ...s, longTermGoals };
       save(next);
       return next;
     }),
